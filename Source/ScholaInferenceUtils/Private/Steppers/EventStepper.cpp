@@ -3,6 +3,7 @@
 #include "Events/EventNPCContext.h"
 #include "Events/EventNPCSource.h"
 #include "LogScholaInferenceUtils.h"
+#include "UObject/Class.h"
 
 bool UEventStepper::Init(const TArray<TScriptInterface<IAgent>>& InAgents, const TScriptInterface<IPolicy>& InPolicy){
 
@@ -11,9 +12,7 @@ bool UEventStepper::Init(const TArray<TScriptInterface<IAgent>>& InAgents, const
         return false;
     }
 
-    Shutdown();
-
-    if (InAgents.IsEmpty() || !IsValid(InPolicy.GetObject())){
+    if (InAgents.IsEmpty() || !IsValid(InPolicy.GetObject()) || !InPolicy.GetInterface()){
         UE_LOGFMT(LogScholaInferenceUtils, Error, "EventStepper: Init requires agents and a policy");
         return false;
     }
@@ -28,6 +27,7 @@ bool UEventStepper::Init(const TArray<TScriptInterface<IAgent>>& InAgents, const
         UniqueAgents.Add(AgentObject);
     }
 
+    Shutdown();
     Agents = InAgents;
     Policy = InPolicy;
     UE_LOGFMT(LogScholaInferenceUtils, Log, "EventStepper initialized with {0} agents", Agents.Num());
@@ -60,11 +60,16 @@ bool UEventStepper::HasSubscription(UEventNPCSourceComponent* Source, FName Even
 
 bool UEventStepper::SubscribeToEvent(UEventNPCSourceComponent* Source, FName EventName){
 
-    if(!IsValid(Source) || EventName.IsNone() || Agents.IsEmpty() || !IsValid(Policy.GetObject()) || HasSubscription(Source, EventName, nullptr, true)){
+    if(bPendingShutdown || !IsValid(Source) || EventName.IsNone() || Agents.IsEmpty() || !IsValid(Policy.GetObject()) || HasSubscription(Source, EventName, nullptr, true)){
         return false;
     }
 
     Source->OnGameplayEvent.AddUniqueDynamic(this, &UEventStepper::HandleGameplayEvent);
+
+    Subscriptions.RemoveAll(
+        [Source, EventName](const FEventSubscription& Entry){
+            return Entry.Source.Get() == Source && Entry.EventName == EventName;
+        });
 
     FEventSubscription& Entry = Subscriptions.AddDefaulted_GetRef();
     Entry.Source = Source;
@@ -75,8 +80,22 @@ bool UEventStepper::SubscribeToEvent(UEventNPCSourceComponent* Source, FName Eve
 
 bool UEventStepper::SubscribeAgentToEvent(UEventNPCSourceComponent* Source, FName EventName, UObject* Agent){
 
-    if(!IsValid(Source) || EventName.IsNone() || !IsRegisteredAgent(Agent) || !IsValid(Policy.GetObject()) || HasSubscription(Source, EventName, Agent, false)){
+    if(bPendingShutdown || !IsValid(Source) || EventName.IsNone() || !IsRegisteredAgent(Agent) || !IsValid(Policy.GetObject()) || HasSubscription(Source, EventName, Agent, false)){
         return false;
+    }
+
+    for (FEventSubscription& Entry : Subscriptions){
+        if(Entry.Source.Get() == Source && Entry.EventName == EventName && Entry.bAllAgents){
+            const int32 Index = Entry.ExcludedAgents.IndexOfByPredicate(
+                [Agent](const TWeakObjectPtr<UObject>& Excluded){
+                    return Excluded.Get() == Agent;
+                });
+            if(Index == INDEX_NONE){
+                return false;
+            }
+            Entry.ExcludedAgents.RemoveAt(Index);
+            return true;
+        }
     }
 
     Source->OnGameplayEvent.AddUniqueDynamic(this, &UEventStepper::HandleGameplayEvent);
@@ -121,8 +140,22 @@ bool UEventStepper::UnsubscribeFromEvent(UEventNPCSourceComponent* Source, FName
 }
 
 bool UEventStepper::UnsubscribeAgentFromEvent(UEventNPCSourceComponent* Source, FName EventName, UObject* Agent){
-    if (!IsValid(Source) || EventName.IsNone() || !IsValid(Agent)){
+    if (!IsValid(Source) || EventName.IsNone() || !IsRegisteredAgent(Agent)){
         return false;
+    }
+
+    for (FEventSubscription& Entry : Subscriptions){
+        if(Entry.Source.Get() == Source && Entry.EventName == EventName && Entry.bAllAgents){
+            const bool bExcluded = Entry.ExcludedAgents.ContainsByPredicate(
+                [Agent](const TWeakObjectPtr<UObject>& Excluded){
+                    return Excluded.Get() == Agent;
+                });
+            if(bExcluded){
+                return false;
+            }
+            Entry.ExcludedAgents.Add(Agent);
+            return true;
+        }
     }
 
     const int32 Count = Subscriptions.RemoveAll(
@@ -147,12 +180,15 @@ void UEventStepper::UnsubscribeFromAllEvents(){
         }
     }
     Subscriptions.Empty();
+    PendingEvents.Empty();
 }
 
 void UEventStepper::Shutdown(){
 
     if (bExecutingInference){
-        UE_LOGFMT(LogScholaInferenceUtils, Warning, "EventStepper: Shutdown deferred by caller until inference finishes");
+        bPendingShutdown = true;
+        PendingEvents.Empty();
+        UE_LOGFMT(LogScholaInferenceUtils, Warning, "EventStepper: Shutdown will finish when inference returns");
         return;
     }
 
@@ -160,6 +196,7 @@ void UEventStepper::Shutdown(){
     Agents.Empty();
     Policy = TScriptInterface<IPolicy>();
     LastEventName = NAME_None;
+    bPendingShutdown = false;
 }
 
 void UEventStepper::BeginDestroy(){
@@ -170,7 +207,31 @@ void UEventStepper::BeginDestroy(){
 
 void UEventStepper::HandleGameplayEvent(UEventNPCSourceComponent* Source, FName EventName){
 
-    if (!IsValid(Source) || EventName.IsNone() || bExecutingInference){
+    if (!IsValid(Source) || EventName.IsNone() || bPendingShutdown){
+        return;
+    }
+
+    if (bExecutingInference){
+        if (PendingEvents.Num() >= 64){
+            UE_LOGFMT(LogScholaInferenceUtils, Warning, "EventStepper: event queue full; dropping event {0}", *EventName.ToString());
+            return;
+        }
+
+        FPendingGameplayEvent& Pending = PendingEvents.AddDefaulted_GetRef();
+        Pending.Source = Source;
+        Pending.EventName = EventName;
+        return;
+    }
+
+    bExecutingInference = true;
+    ProcessGameplayEvent(Source, EventName);
+    FinishInvocation();
+}
+
+
+void UEventStepper::ProcessGameplayEvent(UEventNPCSourceComponent* Source, FName EventName){
+
+    if (bPendingShutdown || !IsValid(Source) || EventName.IsNone()){
         return;
     }
 
@@ -186,8 +247,19 @@ void UEventStepper::HandleGameplayEvent(UEventNPCSourceComponent* Source, FName 
         bool bMatches = false;
         for (const FEventSubscription& Entry : Subscriptions){
 
-            if(Entry.Source.Get() == Source && Entry.EventName == EventName && (Entry.bAllAgents || Entry.Agent.Get() == AgentObject)){
-                bMatches = true;
+            if(Entry.Source.Get() != Source || Entry.EventName != EventName){
+                continue;
+            }
+
+            if(Entry.bAllAgents){
+                bMatches = !Entry.ExcludedAgents.ContainsByPredicate([AgentObject](const TWeakObjectPtr<UObject>& Excluded){
+                    return Excluded.Get() == AgentObject;
+                });
+            } else {
+                bMatches = Entry.Agent.Get() == AgentObject;
+            }
+
+            if(bMatches){
                 break;
             }
         }
@@ -201,12 +273,13 @@ void UEventStepper::HandleGameplayEvent(UEventNPCSourceComponent* Source, FName 
         return;
     }
 
-
-    TGuardValue<bool> Guard(bExecutingInference, true);
     LastEventName = EventName;
 
-
     for (const TScriptInterface<IAgent>& Agent : SelectedAgents){
+        if(bPendingShutdown){
+            return;
+        }
+
         UObject* AgentObject = Agent.GetObject();
 
         if (!IsValid(AgentObject)){
@@ -215,31 +288,70 @@ void UEventStepper::HandleGameplayEvent(UEventNPCSourceComponent* Source, FName 
         }
 
         const bool bHasContextReceiver = AgentObject->GetClass()->ImplementsInterface(UEventNPCContextReceiver::StaticClass());
-        UE_LOG(LogTemp, Warning, TEXT("EventStepper context: agent=%s, supportsContext=%s, event=%s"), *GetNameSafe(AgentObject), bHasContextReceiver ? TEXT("YES") : TEXT("NO"), *EventName.ToString());
+        if (!bHasContextReceiver){
+            continue;
+        }
+
+        const UFunction* Callback = AgentObject->FindFunction(FName(TEXT("ReceiveGameplayEvent")));
+        const UClass* CallbackOwner = Callback ? Callback->GetOuterUClass() : nullptr;
+        const bool bBlueprintOverride = CallbackOwner && CallbackOwner->HasAnyClassFlags(CLASS_CompiledFromBlueprint);
 
         if (IEventNPCContextReceiver* NativeReceiver = Cast<IEventNPCContextReceiver>(AgentObject)){
-            NativeReceiver->ReceiveGameplayEvent_Implementation(Source, EventName);
-            UE_LOG(LogTemp, Warning, TEXT("EventStepper context: native callback delivered to %s"), *GetNameSafe(AgentObject));
+            if(!bBlueprintOverride){
+                NativeReceiver->ReceiveGameplayEvent_Implementation(Source, EventName);
+                continue;
+            }
         }
-        else if (bHasContextReceiver){
-            IEventNPCContextReceiver::Execute_ReceiveGameplayEvent(AgentObject, Source, EventName);
-            UE_LOG(LogTemp, Warning, TEXT("EventStepper context: Blueprint callback dispatched to %s"), *GetNameSafe(AgentObject));
-        }
+
+        IEventNPCContextReceiver::Execute_ReceiveGameplayEvent(AgentObject, Source, EventName);
+    }
+
+    if(bPendingShutdown){
+        return;
     }
 
     UE_LOGFMT(LogScholaInferenceUtils, Log, "EventStepper: event {0} selected {1} agent(s)", *EventName.ToString(), SelectedAgents.Num());
     RunInference(SelectedAgents);
 }
 
+void UEventStepper::FinishInvocation(){
+
+    int32 Processed = 0;
+    while (!bPendingShutdown && !PendingEvents.IsEmpty() && Processed < 256){
+        const FPendingGameplayEvent Pending = PendingEvents[0];
+        PendingEvents.RemoveAt(0);
+        Processed++;
+
+        if (UEventNPCSourceComponent* Source = Pending.Source.Get()){
+            if (IsValid(Source)){
+                ProcessGameplayEvent(Source, Pending.EventName);
+            }
+        }
+    }
+
+    if (!PendingEvents.IsEmpty()){
+        if(!bPendingShutdown){
+            UE_LOGFMT(LogScholaInferenceUtils, Warning, "EventStepper: event drain limit reached; dropping {0} pending events", PendingEvents.Num());
+        }
+        PendingEvents.Empty();
+    }
+
+    bExecutingInference = false;
+    if(bPendingShutdown){
+        Shutdown();
+    }
+}
+
 void UEventStepper::TriggerInference(){
 
-    if (bExecutingInference){
+    if (bExecutingInference || bPendingShutdown){
         return;
     }
 
-    TGuardValue<bool> Guard(bExecutingInference, true);
+    bExecutingInference = true;
     LastEventName = NAME_None;
     RunInference(Agents);
+    FinishInvocation();
 }
 
 bool UEventStepper::RunInference(const TArray<TScriptInterface<IAgent>>& SelectedAgents){
@@ -260,6 +372,10 @@ bool UEventStepper::RunInference(const TArray<TScriptInterface<IAgent>>& Selecte
     Observations.Reserve(SelectedAgents.Num());
 
     for (const TScriptInterface<IAgent>& Agent : SelectedAgents){
+        if(bPendingShutdown){
+            return false;
+        }
+
         UObject* AgentObject = Agent.GetObject();
         if (!IsValid(AgentObject)){
             continue;
@@ -270,7 +386,7 @@ bool UEventStepper::RunInference(const TArray<TScriptInterface<IAgent>>& Selecte
         LiveAgents.Add(Agent);
     }
 
-    if (LiveAgents.IsEmpty()){
+    if (bPendingShutdown || LiveAgents.IsEmpty()){
         return false;
     }
 
@@ -280,12 +396,20 @@ bool UEventStepper::RunInference(const TArray<TScriptInterface<IAgent>>& Selecte
         return false;
     }
 
+    if(bPendingShutdown){
+        return false;
+    }
+
     if (Actions.Num() != LiveAgents.Num()){
         UE_LOGFMT(LogScholaInferenceUtils, Error, "EventStepper: action count mismatch ({0} vs {1})", Actions.Num(), LiveAgents.Num());
         return false;
     }
 
     for (int32 Index = 0; Index < LiveAgents.Num(); Index++){
+        if(bPendingShutdown){
+            return false;
+        }
+
         if (UObject* AgentObject = LiveAgents[Index].GetObject()){
             if (IsValid(AgentObject)){
                 IAgent::Execute_Act(AgentObject, Actions[Index]);

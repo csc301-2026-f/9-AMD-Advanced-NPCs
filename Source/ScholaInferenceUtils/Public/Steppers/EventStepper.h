@@ -54,6 +54,13 @@ private:
         FName EventName = NAME_None;
         TWeakObjectPtr<UObject> Agent;
         bool bAllAgents = false;
+        TArray<TWeakObjectPtr<UObject>> ExcludedAgents;
+    };
+
+    struct FPendingGameplayEvent
+    {
+        TWeakObjectPtr<UEventNPCSourceComponent> Source;
+        FName EventName = NAME_None;
     };
 
     UPROPERTY()
@@ -63,7 +70,9 @@ private:
     TScriptInterface<IPolicy> Policy;
 
     TArray<FEventSubscription> Subscriptions;
+    TArray<FPendingGameplayEvent> PendingEvents;
     bool bExecutingInference = false;
+    bool bPendingShutdown = false;
     FName LastEventName = NAME_None;
 
     UFUNCTION()
@@ -72,5 +81,7 @@ private:
     bool IsRegisteredAgent(const UObject* Agent) const;
     bool HasSubscription(UEventNPCSourceComponent* Source, FName EventName, UObject* Agent, bool bAllAgents) const;
     void RemoveBindingIfUnused(UEventNPCSourceComponent* Source);
+    void ProcessGameplayEvent(UEventNPCSourceComponent* Source, FName EventName);
+    void FinishInvocation();
     bool RunInference(const TArray<TScriptInterface<IAgent>>& SelectedAgents);
 };

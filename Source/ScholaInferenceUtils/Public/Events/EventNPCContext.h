@@ -15,7 +15,7 @@ class SCHOLAINFERENCEUTILS_API IEventNPCContextReceiver{
     GENERATED_BODY()
 
 public:
-    UFUNCTION(BlueprintImplementableEvent, BlueprintCallable, Category="Schola|Events")
+    UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category="Schola|Events")
     void ReceiveGameplayEvent(UEventNPCSourceComponent* Source, FName EventName);
 
     virtual void ReceiveGameplayEvent_Implementation(UEventNPCSourceComponent* Source, FName EventName){}
