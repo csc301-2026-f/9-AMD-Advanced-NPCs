@@ -77,7 +77,7 @@ To run it:
 | Key | Action |
 | --- | --- |
 | Space | Pause / resume |
-| F | Steps per frame: 4, 12, 1 |
+| F | Steps per frame: 4 (default), 12, 1 |
 | 1–6 | Runner habit: straight, square, circle, right turn, clockwise, corner |
 | Tab | Drive the runner yourself with WASD, or hand it back to the habit |
 | L | Freeze / resume learning (the chaser keeps acting either way) |
@@ -87,22 +87,19 @@ learning state and who controls the runner. The rolling catch rate resets whenev
 the habit, runner control or learning state changes, so you can watch it drop and
 recover after a switch.
 
-At the start, the chaser heads straight at the runner instead of using the untrained
-network, which moves erratically. Between 2,000 and 12,000 training updates its moves
-blend from that heading to the network's actions; the HUD shows this as
-`LEARNING: WARM-UP n%`. SAC learns off-policy, so the warm-up moves still train it.
-After that every move comes from the network.
-
-The demo uses 8 training updates per move, like the D3 experiment. Warm-up moves get a
-small random wobble (`WarmupNoise`) so the learner sees varied actions. At high F speeds the game makes moves faster than
-the learner can train on; its queue is capped (1,024) so surplus moves are skipped and
-it always trains on recent ones. F speeds up the game, not the learning.
+The network drives the chaser from the first move; nothing is scripted. Training starts
+after 32 moves (under a second), the HUD switches from `LEARNING: STARTING` to `LEARNING: ON`,
+and the rolling catch rate (last 10 rounds) should climb within the first 15–30 seconds.
+Three settings make that happen: the chaser is 1.5× faster than the runner, so a sensible
+pursuit catches quickly; rounds are short (160 steps), so many finish per minute; and the
+game runs 4 steps per frame with 6 training updates per move. F changes the speed
+(4, 12, 1); at 12 the game makes moves faster than the learner can train, so its queue
+(capped at 1,024) skips surplus moves.
 
 Tunable values are properties on `ChaseDemoGameMode` (`Source/NativeLearningHost/ChaseDemo/`):
-speeds, catch distance and bonus, the rolling window size, `CatchFlashDuration`
+speeds, catch distance and bonus, the rolling window size (`RecentWindowSize`), `LearningStartsMoves`, `CatchFlashDuration`
 (how long the catch flash holds), `ActorDiameter` (circle size) and `ArenaScreenFraction`
-(how much of the screen the arena fills), `GradientStepsPerMove`, `WarmupStartUpdates` /
-`WarmupEndUpdates` (the handover).
+(how much of the screen the arena fills), `GradientStepsPerMove`.
 
 Source: `ChaseDemoGameMode` (loop, input, rewards), `ChaseDemoRunnerPatterns` (runner
 habits), `ChaseDemoActor` (visuals), `ChaseDemoHUD`.

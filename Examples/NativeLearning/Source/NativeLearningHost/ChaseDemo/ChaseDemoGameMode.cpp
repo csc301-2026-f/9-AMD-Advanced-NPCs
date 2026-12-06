@@ -8,6 +8,7 @@
 #include "Components/DirectionalLightComponent.h"
 #include "Camera/CameraComponent.h"
 #include "Engine/StaticMeshActor.h"
+#include "Engine/StaticMesh.h"
 #include "Components/StaticMeshComponent.h"
 #include "Materials/MaterialInterface.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -90,7 +91,7 @@ void AChaseDemoGameMode::BeginPlay()
     // keeps the learner training on recent moves -- with 4096 it lagged seconds behind the game,
     // which matters right after a runner switch.
     Policy->Settings.QueueCapacity = 1024;
-    Policy->Settings.LearningStarts = 200;
+    Policy->Settings.LearningStarts = FMath::Max(1, LearningStartsMoves);
     Policy->Settings.TrainFrequency = 1;
     Policy->Settings.GradientSteps = FMath::Max(1, GradientStepsPerMove);
     // Snapshot-lag was the exact bug the D3 tuning worked around (see ADR 0002, step 5 /
@@ -115,7 +116,6 @@ void AChaseDemoGameMode::BeginPlay()
     }
 
     RunnerRng.Initialize(1);
-    WarmupRng.Initialize(7);
     ResetEpisode(/*bCountAsEpisode=*/false);
     // Without this, both actors sit at the world origin (outside the board, since the board
     // spans [0, BoardSize] with its center elsewhere) until the first decision resolves.
@@ -336,21 +336,10 @@ bool AChaseDemoGameMode::StepChase()
         ? FVector2D(ActionPoint->Values[0], ActionPoint->Values[1])
         : FVector2D::ZeroVector;
 
-    // Warm-up handover. A barely-trained network moves erratically (handing over at the first
-    // update was the "thrashing"), so the chaser starts by heading straight at the runner and
-    // blends to the network's action as training accumulates (WarmupStartUpdates ->
-    // WarmupEndUpdates). The blended move is what gets submitted as ExecutedAction, and SAC is
-    // off-policy, so warm-up moves are valid training data.
-    FRLToolsLearningStats Stats;
-    Policy->GetLearningStats(Stats);
-    const int32 RampLength = WarmupEndUpdates - WarmupStartUpdates;
-    PolicyControl = RampLength > 0
-        ? FMath::Clamp(static_cast<float>(Stats.Updates - WarmupStartUpdates) / static_cast<float>(RampLength), 0.0f, 1.0f)
-        : (Stats.Updates >= WarmupEndUpdates ? 1.0f : 0.0f);
-    const FVector2D TowardRunner = (State.RunnerPosition - State.ChaserPosition).GetSafeNormal();
-    // Small random wobble on warm-up moves so the learner sees varied actions, not one straight line.
-    const FVector2D WarmupMove = TowardRunner + FVector2D(WarmupRng.FRandRange(-WarmupNoise, WarmupNoise), WarmupRng.FRandRange(-WarmupNoise, WarmupNoise));
-    const FVector2D RequestedVelocity = FMath::Lerp(WarmupMove, PolicyVelocity, static_cast<double>(PolicyControl));
+    // The network drives the chaser from the very first move: no scripted heading, so every
+    // improvement on screen is the learner's own. SAC samples stochastic actions early on, which
+    // is its exploration.
+    const FVector2D RequestedVelocity = PolicyVelocity;
     const FVector2D ExecutedActionSpace = ApplyChaserAction(RequestedVelocity);
     LastChaserActionSpace = ExecutedActionSpace;
 

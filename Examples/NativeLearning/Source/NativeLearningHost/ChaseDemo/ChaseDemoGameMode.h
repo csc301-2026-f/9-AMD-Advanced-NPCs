@@ -2,10 +2,6 @@
 // Minimal, watchable chase: a chaser learns (via the real Schola plugin, URLToolsNPCPolicy) to
 // catch a scripted runner. Plan step 3 (scene) + step 4 (driving loop). No hand-authored map
 // content: both actors are spawned in BeginPlay using engine basic-shape meshes.
-//
-// NOT YET COMPILED. UE 5.8 was not installed on this machine while this file was written; every
-// API used here is copied from this repo's own working code (RLToolsPolicyTestHelpers.h,
-// RLToolsNPCPolicy.h), not guessed, but the first real check is still the next build attempt.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -55,20 +51,22 @@ class NATIVELEARNINGHOST_API AChaseDemoGameMode : public AGameModeBase
 public:
     AChaseDemoGameMode();
 
-    /** Compiled profile id for the chase-sac profile added in Config/ScholaRLTools.json.
+    /** Compiled profile id for the chase-demo-sac profile in Config/ScholaRLTools.json. Named
+     * distinctly from the chase adaptation test's own chase-sac profile.
      * Project-generated profiles are identified as "<algorithm>/project/<name>", not "<algorithm>/<name>"
      * (that second form is only for the three shipped example profiles).
      */
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ChaseDemo")
-    FString ConfigurationId = TEXT("sac/project/chase-sac");
+    FString ConfigurationId = TEXT("sac/project/chase-demo-sac");
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ChaseDemo")
     float BoardSize = 100.0f;
 
-    // Halved again from the terminal chase demo's own per-step pace (ChaseConfig.h: runner_speed
-    // =1.0, chaser_max_speed=1.0) at the user's request for a slower, more watchable chase.
+    // Per-step distance. The chaser is 1.5x faster than the runner so a sensible pursuit catches
+    // within a few seconds: early rounds end quickly and the learner sees catches (the big reward)
+    // almost immediately, which is what makes improvement visible within seconds.
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ChaseDemo")
-    float ChaserMaxSpeed = 0.6Pf;
+    float ChaserMaxSpeed = 0.9f;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ChaseDemo")
     float RunnerSpeed = 0.6f;
@@ -85,7 +83,7 @@ public:
      * where movement is a fixed distance per step, not a continuous real-time velocity.
      */
     UPROPERTY(BlueprintReadOnly, Category = "ChaseDemo")
-    int32 StepsPerTick = 1;
+    int32 StepsPerTick = 4;
 
     /** Space toggles this. While true, StepChase never runs -- the board, HUD counters and
      * training all freeze, same as TagArena's own bPaused.
@@ -100,6 +98,45 @@ public:
     UPROPERTY(BlueprintReadOnly, Category = "ChaseDemo")
     bool bPlayerControlsRunner = false;
 
+    /** L toggles this (same key TagArena uses). While true the policy keeps acting but stops
+     * training -- the plugin's "Frozen" (GLOSSARY.md).
+     */
+    UPROPERTY(BlueprintReadOnly, Category = "ChaseDemo")
+    bool bLearningFrozen = false;
+
+    /** Rounds in the HUD's rolling catch rate (the terminal demo's stats_window). Cleared when the
+     * runner pattern, runner control or learning state changes, so a drop-and-recover after a
+     * switch is visible instead of averaged away into an all-time total. Small, so the rate
+     * reacts within seconds.
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ChaseDemo")
+    int32 RecentWindowSize = 10;
+
+    /** On-screen size of each circle, in board units. Purely visual: catching still uses
+     * CatchDistance. The grey floor is drawn one radius larger than the board on every side, so a
+     * circle sitting on the edge of the board stays fully inside the arena.
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ChaseDemo")
+    float ActorDiameter = 5.0f;
+
+    /** How much of the screen's shorter side the arena fills (0.85 = 85%). Re-applied every frame
+     * from the real viewport shape, so the whole arena stays visible in any window size.
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ChaseDemo")
+    float ArenaScreenFraction = 0.85f;
+
+    /** Training updates per chase move. The learner trains at a fixed number of updates per
+     * second, so fewer per move means it keeps up with more moves per second.
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ChaseDemo")
+    int32 GradientStepsPerMove = 6;
+
+    /** Moves collected before the first training update. Equal to the profile's batch size
+     * (32), so training starts about a second after Play instead of waiting on a large buffer.
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ChaseDemo")
+    int32 LearningStartsMoves = 32;
+
     /** How long the white catch-flash and the "CAUGHT!" banner hold before the episode resets.
      * Change this value to retune it -- nothing else needs editing.
      */
@@ -111,10 +148,11 @@ public:
 
     /** Reward shaping lives here, not in the SAC profile (see docs/adr/0002, step 1 correction). */
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ChaseDemo")
-    float CatchBonus = 10.0f;
+    float CatchBonus = 2C0.0f;
 
+    /** Short rounds: many rounds per minute means the rolling catch rate moves within seconds. */
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ChaseDemo")
-    int32 MaxEpisodeSteps = 300;
+    int32 MaxEpisodeSteps = 160;
 
     UPROPERTY(BlueprintReadOnly, Category = "ChaseDemo")
     FChaseDemoState State;
@@ -131,6 +169,20 @@ public:
      */
     UFUNCTION(BlueprintPure, Category = "ChaseDemo")
     bool IsCatchFlashActive() const { return CatchFlashTimeRemaining > 0.0f; }
+
+    /** Catch rate over the last RecentWindowSize rounds (0 when none yet). */
+    float GetRecentCatchRate() const;
+
+    /** Rounds currently in the rolling window. */
+    int32 GetRecentCount() const { return RecentOutcomes.Num(); }
+
+    /** World point at the middle of the arena's right edge, where the HUD draws "CAUGHT!". The
+     * camera looks straight down with board +Y to the screen's right.
+     */
+    FVector GetArenaRightEdgeWorld() const
+    {
+        return FVector(BoardSize * 0.5f, BoardSize + ActorDiameter * 0.5f, 0.0f);
+    }
 
 protected:
     void BeginPlay() override;
@@ -162,6 +214,12 @@ private:
      * -- no Content/ asset needed.
      */
     void BuildArena();
+
+    /** Keeps the whole arena framed at ArenaScreenFraction of the viewport's shorter side. */
+    void FitCameraToViewport();
+
+    /** Appends one round's outcome to the rolling catch-rate window. */
+    void RecordOutcome(bool bCaught);
 
     UPROPERTY()
     TObjectPtr<URLToolsNPCPolicy> Policy;
@@ -201,4 +259,7 @@ private:
     // ResetEpisode is deferred until it reaches zero (see Tick), so the catch is actually visible
     // for one real-time window instead of resetting in the same frame it occurred.
     float CatchFlashTimeRemaining = 0.0f;
+
+    // Rolling window of round outcomes (true = caught), oldest first.
+    TArray<bool> RecentOutcomes;
 };
