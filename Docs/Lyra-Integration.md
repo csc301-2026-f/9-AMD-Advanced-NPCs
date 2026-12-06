@@ -15,7 +15,7 @@ PR #56 ("Fix UObject pointer compatibility for Lyra UE 5.8") changes the `Connec
 - `Source/ScholaTraining/Public/TrainingUtils/GymConnectorManager.h`
 - `Source/ScholaImitation/Public/ImitationUtils/ImitationConnectorManager.h`
 
-Both headers contain raw pointers on `main` today, and the Lyra build needs the change. Until PR #56 is merged into `main`, a clean Lyra + Schola build only works from a branch that contains it, for example the PR branch itself or your own branch merged with it. `setup_mac.sh` checks that both headers contain the fix and refuses to continue otherwise. After PR #56 merges, a normal checkout of `main` is enough and this section no longer applies.
+The Lyra build needs this change. PR #56 is merged into `main` (merge commit `27cc0db`), so a checkout of `main` contains it. A branch created before that merge needs to be updated from `main`. `setup_mac.sh` checks that both headers contain the fix and refuses to continue otherwise.
 
 `--allow-unfixed-schola` overrides the check. Use it only to inspect the rest of the setup; the Lyra build is expected to fail without the fix.
 
@@ -38,7 +38,7 @@ Clang rejects this unreachable code when Lyra is built against UE 5.8 on macOS. 
 - Lyra Starter Game for 5.8, as a normal project directory containing `LyraStarterGame.uproject`. It must live outside this repository, otherwise `Plugins/Schola` would link back into itself.
 - Xcode with the command-line tools and the Metal toolchain (`xcodebuild -downloadComponent MetalToolchain`).
 - Git, CMake, and Ninja or Make for the one-time gRPC build, as in [macOS-Setup.md](macOS-Setup.md#requirements).
-- A Schola checkout that contains PR #56.
+- A Schola checkout that contains PR #56. Any checkout of `main` does.
 
 The scripts take paths from flags or environment variables. Nothing is hardcoded:
 
@@ -132,11 +132,12 @@ To check a patch result by hand, compare the files with the expectations in the 
 ## Reproduce on your own machine
 
 1. Install Unreal Engine 5.8.4, Xcode, the Metal toolchain, and the tools in [Requirements](#requirements).
-2. Clone this repository and check out a branch that contains PR #56 (or `main` once it is merged).
+2. Clone this repository and check out `main`, or a branch that is up to date with it, so that the checkout contains PR #56.
 3. Get Lyra Starter Game for UE 5.8 from Epic and place it anywhere outside the repository.
 4. Set `LYRA_PROJECT_DIR` and `UE_ENGINE_ROOT`.
 5. Run `Tools/Lyra/setup_mac.sh --check-only`, fix anything it reports, then run `Tools/Lyra/setup_mac.sh --build-deps`. `--build-deps` runs `Resources/Build/mac_dependencies.sh` only if the archives are missing.
 6. Run `Tools/Lyra/build_mac.sh`.
+7. To run the StateTree and Shared Policy NPC demo, follow [Lyra StateTree NPC Demo](../Tools/Lyra/DemoContent/README.md).
 
 Repeat steps 5 and 6 after pulling Schola changes. Setup is safe to re-run. If your Lyra copy differs from Epic's pristine 5.8.4 sources, say so when reporting a failed patch.
 
@@ -144,7 +145,7 @@ Repeat steps 5 and 6 after pulling Schola changes. Setup is safe to re-run. If y
 
 | Symptom | Cause and fix |
 | --- | --- |
-| `PR #56 ... is not in this checkout` | The two connector headers still use raw pointers. Merge PR #56 into your branch. |
+| `PR #56 ... is not in this checkout` | The two connector headers still use raw pointers, so your branch predates PR #56. Update it from `main`. |
 | `Mac gRPC archives are missing or unusable` | Run `Resources/Build/mac_dependencies.sh`, or setup with `--build-deps`. A `libz.a` built for a macOS newer than 14.0 is rejected because the engine links for 14.0. |
 | `Plugins/Schola already exists and is not a symlink` | Setup will not touch real files. Move that directory aside, for example to `Schola.old`, and run setup again. |
 | `Plugins/Schola is a symlink to ..., not to this checkout` | It points to another checkout. Use `--replace-schola-link` if you want to repoint it. |
@@ -161,3 +162,4 @@ Repeat steps 5 and 6 after pulling Schola changes. Setup is safe to re-run. If y
 - `Tools/Lyra/setup_mac.sh`: checks, links `Plugins/Schola`, applies the patch. Run with `--help` for all options.
 - `Tools/Lyra/build_mac.sh`: verifies the setup and builds `LyraEditor Mac Development`.
 - `Tools/Lyra/patches/commonuser-ue58-mac.patch`: the Lyra `CommonUser` compatibility fixes.
+- `Tools/Lyra/DemoContent/`: the StateTree and Shared Policy NPC demo assets. Its [README](../Tools/Lyra/DemoContent/README.md) covers setup, the Shared Policy manager, verification, and limitations.
