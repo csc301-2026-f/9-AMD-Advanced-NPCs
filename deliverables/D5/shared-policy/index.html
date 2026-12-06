@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="The Shared Policy team's D5 presentation for AMD Advanced NPCs.">
+  <title>Schola · D5 · Shared Policy</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="slideshow.js" defer></script>
+</head>
+<body>
+  <main id="deck" aria-label="Shared Policy D5 presentation">
+    <div id="stage">
+      <!-- Each section is self-contained with its own heading, speaker, and notes. -->
+      <section class="slide" id="shared-policy-goal" aria-labelledby="shared-policy-goal-title" data-page="01 / 03">
+        <header class="slide-header">
+          <span class="wordmark">schola<span class="brand-dot">.</span></span>
+          <span>Shared Policy / Deliverable 5</span>
+        </header>
+        <p class="eyebrow">01 · The goal</p>
+        <h1 id="shared-policy-goal-title">Different NPCs. One decision system.</h1>
+        <p class="intro">Game characters can behave differently while using the same decision system.</p>
+
+        <figure class="goal-diagram" aria-labelledby="goal-caption">
+          <figcaption class="sr-only" id="goal-caption">Three NPCs use the shared decision system: NPC 1 patrols, NPC 2 chases, and NPC 3 patrols.</figcaption>
+          <div class="system-node" aria-hidden="true">Shared decision system</div>
+          <svg class="branches" viewBox="0 0 1420 66" aria-hidden="true">
+            <path d="M710 0V66 M225 66V33H1195V66"/>
+          </svg>
+          <div class="npc-row" aria-hidden="true">
+            <div class="npc-card">
+              <svg viewBox="0 0 48 48" class="npc-icon"><circle cx="24" cy="15" r="6"/><path d="M12 37v-3a12 12 0 0 1 24 0v3Z"/></svg>
+              <div><span>NPC 1</span><strong>Patrol</strong></div>
+            </div>
+            <div class="npc-card chase-card">
+              <svg viewBox="0 0 48 48" class="npc-icon"><circle cx="24" cy="15" r="6"/><path d="M12 37v-3a12 12 0 0 1 24 0v3Z"/></svg>
+              <div><span>NPC 2</span><strong>Chase</strong></div>
+            </div>
+            <div class="npc-card">
+              <svg viewBox="0 0 48 48" class="npc-icon"><circle cx="24" cy="15" r="6"/><path d="M12 37v-3a12 12 0 0 1 24 0v3Z"/></svg>
+              <div><span>NPC 3</span><strong>Patrol</strong></div>
+            </div>
+          </div>
+        </figure>
+
+        <div class="takeaway"><span>Key takeaway</span><p>Independent behaviors. Coordinated decisions.</p></div>
+        <footer class="credits">Clementine Yang · Hiu Yan (Jaela) Kwok</footer>
+        <aside class="speaker-notes" hidden data-speaker="Hiu Yan (Jaela) Kwok" data-seconds="30">Imagine three game-controlled characters in the same room. Two are patrolling, but the third is already chasing the player. We wanted one system that could handle all three without making them behave in lockstep. Each character keeps its own behavior, and the shared system decides how each one should move. For a game creator, that means different roles can run side by side.</aside>
+      </section>
+
+      <section class="slide" id="shared-policy-solution" aria-labelledby="shared-policy-solution-title" data-page="02 / 03">
+        <header class="slide-header">
+          <span class="wordmark">schola<span class="brand-dot">.</span></span>
+          <span>Shared Policy / Deliverable 5</span>
+        </header>
+        <p class="eyebrow">02 · Our solution</p>
+        <h2 id="shared-policy-solution-title">The right behavior, at the right time.</h2>
+
+        <ol class="workflow">
+          <li>
+            <span class="step-number" aria-hidden="true">01</span>
+            <ul class="step-illustration requests" aria-label="Active behaviors">
+              <li><b>1</b> Patrol</li><li class="chase"><b>2</b> Chase</li><li><b>3</b> Patrol</li>
+            </ul>
+            <h3>Identify</h3>
+            <p>Each NPC has its own active behavior.</p>
+          </li>
+          <li>
+            <span class="step-number" aria-hidden="true">02</span>
+            <ul class="step-illustration groups" aria-label="Grouped by behavior">
+              <li>Patrol <span><b>1</b><b>3</b></span></li><li class="chase">Chase <span><b>2</b></span></li>
+            </ul>
+            <h3>Group</h3>
+            <p>NPCs using the same behavior model are processed together.</p>
+          </li>
+          <li>
+            <span class="step-number" aria-hidden="true">03</span>
+            <svg class="step-illustration directions" viewBox="0 0 350 136" role="img" aria-labelledby="directions-title">
+              <title id="directions-title">NPCs 1, 2, and 3 each get a different movement direction.</title>
+              <g class="arrow-tile">
+                <rect x="1" y="24" width="104" height="100" rx="4"/>
+                <rect class="chase" x="123" y="24" width="104" height="100" rx="4"/>
+                <rect x="245" y="24" width="104" height="100" rx="4"/>
+              </g>
+              <g class="arrow-shape">
+                <path d="M53 80V43m-12 12 12-12 12 12"/>
+                <path d="M156 61h38m-12-12 12 12-12 12"/>
+                <path d="m306 46-18 28m-4-16 4 16 16-4"/>
+              </g>
+              <g class="arrow-label"><text x="53" y="109">1</text><text x="175" y="109">2</text><text x="297" y="109">3</text></g>
+            </svg>
+            <h3>Act</h3>
+            <p>Each NPC gets its own movement decision.</p>
+          </li>
+        </ol>
+
+        <div class="takeaway"><span>Key takeaway</span><p>Fewer separate model calls without sacrificing individual behavior.</p></div>
+        <aside class="speaker-notes" hidden data-speaker="Hiu Yan (Jaela) Kwok" data-seconds="30">First, the system checks which behavior each character is using. Here, characters one and three are both patrolling, so the system asks the patrol model about both in one call. Character two goes to the separate chase model. The two patrol characters can still move in different directions because each gets its own answer. Clementine will show what that looks like in Lyra.</aside>
+      </section>
+
+      <section class="slide demo-slide" id="shared-policy-demo" aria-labelledby="shared-policy-demo-title" data-page="03 / 03">
+        <header class="slide-header">
+          <span class="wordmark">schola<span class="brand-dot">.</span></span>
+          <span>Shared Policy / Deliverable 5</span>
+        </header>
+        <p class="eyebrow">03 · Lyra Starter Game</p>
+        <h2 id="shared-policy-demo-title">Shared Policy in Action</h2>
+        <div class="demo-layout">
+          <figure class="gameplay">
+            <div class="video-frame">
+              <div class="video-placeholder" id="video-placeholder">
+                <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="5" y="12" width="54" height="40" rx="4"/><path d="m27 23 14 9-14 9Z"/></svg>
+                <strong>Gameplay video</strong>
+                <span>Lyra Starter Game · 16:9</span>
+              </div>
+              <video id="gameplay-video" controls playsinline preload="metadata" hidden
+                data-src="assets/lyra-shared-policy-demo.mp4" aria-label="Lyra Shared Policy gameplay recording"></video>
+            </div>
+          </figure>
+          <ul class="results" aria-label="Verified in Lyra">
+            <li><strong>3 NPCs</strong><span>with independent behaviors</span></li>
+            <li><strong>1–2</strong><span>model calls per decision cycle</span></li>
+            <li><strong>Dynamic switching</strong><span>between behaviors during gameplay</span></li>
+          </ul>
+        </div>
+        <aside class="speaker-notes" hidden data-speaker="Clementine Yang" data-seconds="60">0:00–0:10 · Start the clip. “This is our system running inside Lyra Starter Game. Watch the three game-controlled characters.”
+
+0:10–0:30 · Point out a patrol and a chase happening at the same time. Give the audience a moment to watch, then point to a character as it switches. “Each character can change behavior without the others having to change. In this demo, timers drive the switches and the models are untrained.”
+
+0:30–0:50 · Point to the results. “When all three use the same behavior, Schola makes one model call. When both behaviors are active, it makes two, one for each behavior model. Each character still gets its own movement decision.”
+
+0:50–1:00 · “That’s the goal we set out to demonstrate: three characters acting independently, with one system coordinating their decisions. We verified the call counts; that doesn’t tell us how much faster the game runs.”</aside>
+      </section>
+    </div>
+  </main>
+
+  <nav class="controls" id="controls" aria-label="Presentation controls" hidden>
+    <div class="controls-left"><span class="deck-name">SCHOLA · D5</span><span class="section-name">Shared Policy</span></div>
+    <div class="slide-navigation">
+      <button type="button" id="previous" aria-label="Previous slide" title="Previous slide (←)">←</button>
+      <output id="slide-count" aria-live="polite"></output>
+      <button type="button" id="next" aria-label="Next slide" title="Next slide (→)">→</button>
+    </div>
+    <div class="controls-right">
+      <button type="button" id="overview-button" title="Overview (O)">Overview</button>
+      <button type="button" id="notes-button" title="Speaker notes (N)" aria-pressed="false" aria-controls="notes-panel">Notes</button>
+      <button type="button" id="fullscreen" title="Fullscreen (F)">Fullscreen</button>
+      <button type="button" id="help-button" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">?</button>
+    </div>
+    <div class="progress-track" aria-hidden="true"><div id="progress"></div></div>
+  </nav>
+
+  <dialog id="overview-dialog" aria-labelledby="overview-title">
+    <div class="panel-header"><h2 id="overview-title">Slide overview</h2><button type="button" data-close-dialog>Close</button></div>
+    <div id="slide-list"></div>
+  </dialog>
+  <dialog id="help-dialog" aria-labelledby="help-title">
+    <div class="panel-header"><h2 id="help-title">Keyboard shortcuts</h2><button type="button" autofocus data-close-dialog>Close</button></div>
+    <dl class="shortcuts">
+      <dt>Next / Previous</dt><dd>→ / ←, Page Down / Up</dd>
+      <dt>Next / Previous (alternate)</dt><dd>Space / Shift + Space</dd>
+      <dt>First / Last</dt><dd>Home / End</dd>
+      <dt>Overview / Notes</dt><dd>O / N</dd>
+      <dt>Fullscreen / Help</dt><dd>F / ?</dd>
+      <dt>Close panel</dt><dd>Esc</dd>
+    </dl>
+  </dialog>
+  <aside class="notes-panel" id="notes-panel" aria-labelledby="notes-title" hidden>
+    <div class="panel-header"><h2 id="notes-title">Speaker notes</h2><button type="button" id="close-notes">Close</button></div>
+    <p id="notes-time"></p>
+    <p id="notes-text"></p>
+  </aside>
+  <div class="sr-only" id="status" role="status"></div>
+</body>
+</html>

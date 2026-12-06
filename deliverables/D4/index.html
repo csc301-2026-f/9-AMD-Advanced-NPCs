@@ -1,0 +1,1002 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Deliverable 4: Advanced NPCs for AMD Schola, final MVP presentation.">
+  <title>Schola · Deliverable 4</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="slideshow.js" defer></script>
+</head>
+<body>
+  <main id="deck" aria-label="Deliverable 4 presentation">
+    <div id="stage">
+      <!-- One <section> per slide. Keep ids stable: README.md links to them.
+           data-time is the speaking budget shown with the notes (N). Budgets total about 14.5 minutes,
+           leaving about 5 minutes of the 20-minute limit for questions.
+           Slides with class "slot" are reserved for a subteam: replace the slot with content and keep its budget. -->
+
+      <!-- ============ 1. INTRODUCTION (1:45) ============ -->
+      <section class="slide cover dark" id="title" aria-labelledby="title-heading" data-title="Advanced NPCs for AMD Schola" data-section="Introduction">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>CSC301 / Deliverable 04</span></header>
+        <div class="cover-content">
+          <div><p class="eyebrow">Team 9 · AMD</p><h1 id="title-heading">Advanced NPCs<br>for Schola<span class="accent">.</span></h1><p class="lead">Four kinds of NPC that Schola could not express,<br>built as reusable plugin modules.</p></div>
+          <div class="cover-mark" aria-hidden="true"><span>DELIVERABLE</span><strong>04</strong><span>FINAL MVP</span></div>
+        </div>
+        <div class="cover-meta"><span>Adaptive · Background · Shared Policy · Event</span><span>November 2026</span></div>
+        <aside class="speaker-notes" data-time="0:15">Introduce the team and the four NPC types in one sentence. Hand straight to the context slide.</aside>
+      </section>
+
+      <section class="slide" id="problem" aria-labelledby="problem-heading" data-title="The problem" data-section="Introduction">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>Introduction / Deliverable 4</span></header>
+        <p class="eyebrow">Context</p>
+        <h2 id="problem-heading">Schola runs one trained policy,<br>one agent at a time.</h2>
+        <p class="intro">AMD Schola connects Unreal Engine games to reinforcement learning: train in Python, then run the model in the game. Four kinds of NPC that game developers asked for don't fit that model.</p>
+        <div class="card-grid" style="grid-template-columns: repeat(4, 1fr)">
+          <div><h3>Adaptive</h3><p>Keeps learning from the player after the game ships.</p></div>
+          <div><h3>Background</h3><p>Thousands of agents deciding within one frame budget.</p></div>
+          <div><h3>Shared Policy</h3><p>One network serving NPCs in different roles.</p></div>
+          <div><h3>Event</h3><p>Decides only when something happens in the game.</p></div>
+        </div>
+        <div class="takeaway"><span>Who it is for</span><p>Unreal developers and ML engineers who build NPCs with Schola.</p></div>
+        <aside class="speaker-notes" data-time="0:45">Schola is AMD's open-source Unreal plugin. Its existing loop trains a policy in Python over gRPC, exports ONNX, and runs one synchronous decision per agent per tick on the game thread. Each card is a need that loop can't serve: learning after training ends, scale within a frame budget, sharing one network across roles, and deciding only on events. These are the D1 user stories, unchanged.</aside>
+      </section>
+
+      <section class="slide" id="scope" aria-labelledby="scope-heading" data-title="What existed and what we built" data-section="Introduction">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>Introduction / Deliverable 4</span></header>
+        <p class="eyebrow">Scope</p>
+        <h2 id="scope-heading">What Schola had, and what we added</h2>
+        <table class="comparison-table compact-table"><caption class="sr-only">Existing Schola capabilities and what this project added</caption>
+          <thead><tr><th scope="col" style="width:20%">Area</th><th scope="col">Already in Schola</th><th scope="col">Built by this project</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Learning</th><td>Python training over gRPC (SB3, RLlib), then a frozen ONNX model</td><td>SAC, TD3 and PPO learning inside the running game, in C++, with no Python process</td></tr>
+            <tr><th scope="row">Scheduling</th><td>Synchronous <i>Think</i> per agent on the game thread</td><td>Batched inference on worker threads for Actors and Mass entities; event-triggered decisions</td></tr>
+            <tr><th scope="row">Model structure</th><td>One ONNX policy per agent type</td><td>One shared network with role-specific heads; five designs benchmarked for latency and correctness</td></tr>
+            <tr><th scope="row">Proof</th><td>Unreal automation tests</td><td>Example games, benchmarks, adaptation experiments, and learner tests that run in CI without Unreal</td></tr>
+          </tbody>
+        </table>
+        <aside class="speaker-notes" data-time="0:45">The rubric checks that we separate our work from the partner's product. Left column is Schola as AMD shipped it; right column is ours. Agents, policies, steppers, spaces and the NNE runtime are Schola's. Every NPC type we built plugs into those existing interfaces rather than replacing them.</aside>
+      </section>
+
+      <!-- ============ 2. DEMO (4:45) ============ -->
+      <section class="slide dark divider" id="demo" aria-labelledby="demo-heading" data-title="Demo" data-section="Demo">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>Demo / Deliverable 4</span></header>
+        <h2 id="demo-heading">Demo<span class="accent">.</span></h2>
+        <p class="intro">Four user flows, from the developer's side, live.</p>
+        <p class="divider-time">Adaptive · Background · Shared Policy · Event</p>
+        <aside class="speaker-notes" data-time="0:15">Say what the audience will see: one flow per NPC type, each from the developer's perspective. Keep each to its budget.</aside>
+      </section>
+
+      <section class="slide cover dark sp-slide sp-team-cover" id="adaptive-team" aria-labelledby="adaptive-team-heading" data-title="Adaptive NPCs: team" data-section="Demo">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>CSC301 / Deliverable 04</span></header>
+        <div class="cover-content">
+          <div class="sp-reveal">
+            <p class="eyebrow">Advanced NPCs for AMD Schola</p>
+            <h1 id="adaptive-team-heading">Adaptive<br>team<span class="accent">.</span></h1>
+            <p class="lead">Adaptive NPCs &middot; Deliverable 4</p>
+          </div>
+          <div class="cover-mark sp-team sp-reveal"><span>TEAM MEMBERS</span><ul><li>Jace Mu</li><li>Jason Panusopone</li><li>Chloe Lee</li><li>Olivia Markow</li></ul></div>
+        </div>
+        <aside class="speaker-notes" data-time="0:05">Introduce the Adaptive team, Jace Mu, Jason Panusopone, Chloe Lee and Olivia Markow, in one sentence, then go straight into what changed for developers.</aside>
+      </section>
+
+      <section class="slide" id="demo-adaptive-change" aria-labelledby="demo-adaptive-change-heading" data-title="Adaptive NPCs: why" data-section="Demo">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>Adaptive NPCs / Deliverable 4</span></header>
+        <p class="eyebrow">Why adaptive NPCs?</p>
+        <h2 id="demo-adaptive-change-heading">An NPC that keeps learning</h2>
+        <div class="before-after">
+          <div class="before">
+            <span class="ba-label">Before</span>
+            <ol>
+              <li>Train in Python</li>
+              <li>Export a fixed model</li>
+              <li>Ship it. It never changes.</li>
+            </ol>
+          </div>
+          <div class="after">
+            <span class="ba-label">Now</span>
+            <ol>
+              <li>Learner inside the plugin</li>
+              <li>Improves while the game runs</li>
+              <li>Never holds up a frame</li>
+            </ol>
+          </div>
+        </div>
+        <div class="card-grid capability-grid">
+          <div><h3>Adapts to each player</h3></div>
+          <div><h3>Learns as a group</h3></div>
+          <div><h3>SAC, TD3 or PPO</h3></div>
+          <div><h3>Save and freeze</h3></div>
+        </div>
+        <aside class="speaker-notes" data-time="0:30">Set up the demo in plain terms.
+
+Before (Schola as AMD shipped it): an NPC is trained in a separate Python program, exported as a fixed model file, and shipped. It plays the same way forever. If players find a pattern it can't handle, it keeps failing until developers retrain and patch.
+
+Now: we put a learning library, RLtools, inside the plugin in C++. No Python, no second process. Each NPC acts, gets a reward for how it went, and improves while the game runs. Training runs on background threads, so it never holds up a frame.
+
+Bottom row, what a developer can now do: NPCs adapt when a player changes strategy; a squad can pool its experience into one shared learner; pick SAC, TD3 or PPO at any input and output size; save what an NPC learned, freeze learning, or keep a frozen copy to compare.
+
+Then: "Here is what that looks like."</aside>
+      </section>
+
+      <section class="slide dark an-demo" id="demo-adaptive" aria-labelledby="demo-adaptive-heading" data-title="Demo: adaptive NPC" data-section="Demo">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>Demo 1 / Adaptive NPCs</span></header>
+        <p class="eyebrow">User flow 1</p>
+        <h2 id="demo-adaptive-heading">A chaser that adapts mid-game</h2>
+        <div class="split demo-split">
+          <div>
+            <h3>The developer writes</h3>
+            <ul class="dev-steps plain">
+              <li><p>1. What it sees</p></li>
+              <li><p>2. What it can do</p></li>
+              <li><p>3. Its reward</p></li>
+              <li><p>4. When a round ends</p></li>
+            </ul>
+          </div>
+          <div>
+            <h3>In Unreal</h3>
+            <ol class="dev-steps">
+              <li><span>L</span><p>Freeze learning</p></li>
+              <li><span>1-6</span><p>Switch automatic runner pattern</p></li>
+              <li><span>Tab</span><p>Player-controlled runner (WASD)</p></li>
+              <li><span>L</span><p>Learning back on</p></li>
+            </ol>
+          </div>
+        </div>
+        <aside class="speaker-notes" data-time="1:00">Setup, before the talk: open Examples/NativeLearning in Unreal 5.8 and press Play. Press F until the HUD says 12x/TICK, press 4 for the right-turn runner, and leave it running for a few minutes so it is already catching most rounds. Check the HUD says LEARNING: ON. Switch to the editor when you reach this slide.
+
+Say: "This is the plugin's learner running inside Unreal. Nothing else is running, no Python. Red is the chaser, our adaptive NPC. Green is the runner, on a right-turn habit. The panel shows the catch rate over the last 20 rounds, and how many training updates it has done."
+
+[Press L] "First, I freeze learning. This is what a shipped model is today."
+[Press 6] "Now the runner flees to the corners instead. The catch rate drops, and it stays down, because nothing is learning."
+[Press L] "Same NPC, same running game. I turn learning back on." Wait for the catch rate to climb. "It's working out the new runner while we watch."
+
+Left column, one sentence: "Those four things are all a developer writes: what it sees is both positions and speeds, its reward is closing in plus a catch bonus. The plugin does the rest." The keys on the right are the ones you press, in order.
+
+If it hasn't recovered by the end of the minute: say it usually takes 4,000 to 14,000 moves, and that the full controlled run is coming up in the technical section. Don't wait on it. If the editor fails, go straight to that evidence chart.</aside>
+      </section>
+
+      <section class="slide" id="tech-adaptive" aria-labelledby="tech-adaptive-heading" data-title="Adaptive: learning inside the game" data-section="Technical">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>Adaptive NPCs / Deliverable 4</span></header>
+        <p class="eyebrow">Adaptive NPCs · design</p>
+        <h2 id="tech-adaptive-heading">The game never waits for the learner</h2>
+        <svg class="diagram" viewBox="0 0 1420 400" role="img" aria-labelledby="ad-title ad-desc">
+          <title id="ad-title">Adaptive NPC data flow</title>
+          <desc id="ad-desc">On the game thread, the stepper gets an action from the latest published policy and later submits the outcome. Outcomes go through a bounded queue to a worker, where RLtools trains and publishes a new immutable policy version that the next decision uses.</desc>
+          <rect x="0" y="0" width="1420" height="170" fill="#e7efe6"/><rect x="0" y="230" width="1420" height="170" fill="#efe9da"/>
+          <g font-size="18" font-weight="600" letter-spacing="1.5" fill="#50645c"><text x="20" y="32">GAME THREAD</text><text x="20" y="262">WORKER THREAD</text></g>
+          <g stroke="#173d38" stroke-width="2">
+            <rect x="40" y="62" width="250" height="84" fill="#f5f3ec"/><rect x="400" y="62" width="260" height="84" fill="#e9b65c"/><rect x="770" y="62" width="300" height="84" fill="#e9b65c"/>
+            <rect x="770" y="292" width="300" height="84" fill="#e9b65c"/><rect x="1150" y="292" width="240" height="84" fill="#e9b65c"/><rect x="1150" y="62" width="240" height="84" fill="#e9b65c"/>
+          </g>
+          <g font-size="20" fill="#173d38" text-anchor="middle">
+            <text x="165" y="111">NPC</text>
+            <text x="530" y="111">Adaptive stepper</text>
+            <text x="920" y="111">Policy</text>
+            <text x="920" y="341">Learner (C++)</text>
+            <text x="1270" y="341">New version</text>
+            <text x="1270" y="111">Latest version</text>
+          </g>
+          <g stroke="#50645c" stroke-width="2.5" fill="none" marker-end="url(#arrow2)">
+            <line x1="290" y1="104" x2="396" y2="104"/><line x1="660" y1="104" x2="766" y2="104"/>
+            <line x1="920" y1="146" x2="920" y2="288"/><line x1="1070" y1="334" x2="1146" y2="334"/><line x1="1270" y1="292" x2="1270" y2="150"/><line x1="1150" y1="104" x2="1074" y2="104"/>
+          </g>
+          <defs><marker id="arrow2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#50645c"/></marker></defs>
+          <g font-size="16" fill="#50645c"><text x="934" y="205">outcome</text><text x="1284" y="205">swap in</text><text x="1078" y="92" text-anchor="start">action</text></g>
+        </svg>
+        <aside class="speaker-notes" data-time="0:40">Follow the arrows once. The stepper asks the policy for an action, and the policy answers immediately from the latest published snapshot, so a decision never waits for training. The outcome goes through a bounded queue to a worker, where RLtools trains and publishes a new immutable version. Trade-offs: (1) native execution means a new observation or action size needs a C++ rebuild, which configuration assets automate; (2) a decision may use a policy a few versions old, and every outcome carries its version so attribution stays correct. Learners are independent by default; NPCs can opt into one shared learner per group.</aside>
+      </section>
+
+      <section class="slide" id="evidence-adaptive" aria-labelledby="evidence-adaptive-heading" data-title="Adaptive: evidence and scale" data-section="Technical">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>Adaptive NPCs / Deliverable 4</span></header>
+        <p class="eyebrow">Adaptive NPCs</p>
+        <h2 id="evidence-adaptive-heading">It adapts. Training is the only limit.</h2>
+        <div class="chart-layout">
+          <figure><svg class="chart" viewBox="0 0 900 430" role="img" aria-labelledby="ev-t ev-d"><title id="ev-t">Catch rate after the runner switch, in Unreal</title><desc id="ev-d">The learner climbs from 0.13 to above 0.80 by about 10,000 moves. The frozen copy stays at 0.13.</desc>
+<line x1="70" x2="750" y1="372.0" y2="372.0" stroke="#d6dccf"/><text x="58" y="378.0" text-anchor="end" class="tick">0.0</text><line x1="70" x2="750" y1="302.4" y2="302.4" stroke="#d6dccf"/><text x="58" y="308.4" text-anchor="end" class="tick">0.2</text><line x1="70" x2="750" y1="232.8" y2="232.8" stroke="#d6dccf"/><text x="58" y="238.8" text-anchor="end" class="tick">0.4</text><line x1="70" x2="750" y1="163.2" y2="163.2" stroke="#d6dccf"/><text x="58" y="169.2" text-anchor="end" class="tick">0.6</text><line x1="70" x2="750" y1="93.6" y2="93.6" stroke="#d6dccf"/><text x="58" y="99.6" text-anchor="end" class="tick">0.8</text><line x1="70" x2="750" y1="24.0" y2="24.0" stroke="#d6dccf"/><text x="58" y="30.0" text-anchor="end" class="tick">1.0</text><text x="70.0" y="402" text-anchor="middle" class="tick">0k</text><text x="231.9" y="402" text-anchor="middle" class="tick">5k</text><text x="393.8" y="402" text-anchor="middle" class="tick">10k</text><text x="555.7" y="402" text-anchor="middle" class="tick">15k</text><text x="717.6" y="402" text-anchor="middle" class="tick">20k</text>
+<text x="410" y="426" text-anchor="middle" class="axis-label">Moves after the runner switch</text>
+<text transform="rotate(-90)" x="-198" y="16" text-anchor="middle" class="axis-label">Catch rate</text>
+<line x1="70" x2="750" y1="93.6" y2="93.6" stroke="#50645c" stroke-width="2" stroke-dasharray="2 6"/>
+<line x1="70" x2="750" y1="326.8" y2="326.8" stroke="#b86a1f" stroke-width="3"/>
+<polyline points="70.0,326.8 100.9,271.1 129.9,281.5 160.0,267.6 184.1,267.6 215.0,274.6 243.0,302.4 271.7,205.0 304.1,215.4 327.5,194.5 355.3,218.9 382.2,79.7 408.2,163.2 434.6,187.6 461.4,114.5 486.8,72.7 510.5,104.0 531.1,37.9 554.4,41.4 575.9,100.6 601.2,76.2 624.9,51.8 643.4,72.7 661.8,55.3 679.4,44.9 697.6,41.4 721.7,34.4" fill="none" stroke="#00806b" stroke-width="3" stroke-linejoin="round"/>
+<text x="762" y="40.4" class="series" fill="#173d38"><tspan fill="#00806b">■</tspan> Learner</text>
+<text x="762" y="332.8" class="series" fill="#173d38"><tspan fill="#b86a1f">■</tspan> Frozen</text>
+</svg><figcaption>In Unreal on Windows, seed 1.</figcaption></figure>
+          <div class="side-facts">
+            <div><strong>3 / 3</strong><span>seeds recover in Unreal</span></div>
+            <div><strong>5–11 µs</strong><span>per decision</span></div>
+            <div><strong>60–90</strong><span>NPCs per shared learner</span></div>
+          </div>
+        </div>
+        <aside class="speaker-notes" data-time="0:50">Same test as the live demo, but controlled. Train on the right-turn runner, save a frozen copy, switch to the corner runner, keep learning. Green is the learner, orange the frozen copy. Both start low; only the learner climbs back. This ran inside Unreal on Windows (NativeLearning.ChaseAdaptation, seeds 1 to 3, all pass the D3 criteria; recovery at 9.6k to 13k moves). Right side: deciding costs microseconds per NPC, so the game never slows down. The limit is training speed: one shared learner keeps up with about 60 to 90 NPCs, then they still act but adapt more slowly. Scaling measured outside Unreal (SCALING.md). Honest limit: after recovering, the curve still dips at times.</aside>
+      </section>
+
+      <section class="slide" id="checkpoints-adaptive" aria-labelledby="checkpoints-adaptive-heading" data-title="Adaptive: saving what an NPC learned" data-section="Technical">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>Adaptive NPCs / Deliverable 4</span></header>
+        <p class="eyebrow">Adaptive NPCs · checkpoints 1 of 3 · Chloe Lee</p>
+        <h2 id="checkpoints-adaptive-heading">Saving and loading what an NPC learned</h2>
+        <p class="ck-lead">Once an NPC has learned something, you can save it and load it back later. There are 3 ways to save:</p>
+        <div class="ck-cards">
+          <div><span class="ck-num">1</span><h3>Model only</h3><p>for shipping an NPC that's already trained</p></div>
+          <div><span class="ck-num">2</span><h3>Full learner</h3><p>to pause training and continue later</p></div>
+          <div><span class="ck-num">3</span><h3>Full learner + its experience</h3><p>to pick up exactly where it stopped</p></div>
+        </div>
+        <p class="ck-foot">You call it from Blueprint or C++, and the saving and loading happen on a background thread.</p>
+        <aside class="speaker-notes" data-time="0:15">This part is mine, checkpoints. You can save what an NPC has learned and load it back later. There are three modes. Model only, if you just want to ship a trained NPC. The full learner, so you can pause training and pick it up later. Or the full learner plus its stored experience, which resumes exactly where it left off. You can call it from Blueprint or C++, and the file work happens off the game thread.</aside>
+      </section>
+
+      <section class="slide" id="checkpoints-safe" aria-labelledby="checkpoints-safe-heading" data-title="Adaptive: a bad file never crashes the game" data-section="Technical">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>Adaptive NPCs / Deliverable 4</span></header>
+        <p class="eyebrow">Adaptive NPCs · checkpoints 2 of 3 · Chloe Lee</p>
+        <h2 id="checkpoints-safe-heading">Making loading safe</h2>
+        <p class="ck-lead">The problem: RLtools crashes the whole program if you load a file that doesn't match. So before loading, we check the file in 5 steps:</p>
+        <div class="ck-flow">
+          <div class="ck-file">Saved file</div>
+          <div class="ck-checks"><span>header</span><span>size</span><span>checksum</span><span>profile</span><span>structure</span></div>
+          <div class="ck-results"><div class="ck-ok">✓ All pass → we load it</div><div class="ck-no">✗ Any fail → we don't load, and the NPC keeps its current model</div></div>
+        </div>
+        <p class="ck-foot">When saving, we write to a temp file and rename it at the end, so a crash halfway through can't leave a broken file.</p>
+        <aside class="speaker-notes" data-time="0:15">The tricky part was loading. RLtools just aborts the program if the file doesn't match what it expects. So before we give it the file, we check the header, the size, the checksum, the profile and the structure. If any of those fail, we don't load, and the NPC keeps its current model. For saving, we write to a temp file and rename it at the end, so a crash halfway through can't leave a broken file.</aside>
+      </section>
+
+      <section class="slide" id="checkpoints-evidence" aria-labelledby="checkpoints-evidence-heading" data-title="Adaptive: checkpoints are tested" data-section="Technical">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>Adaptive NPCs / Deliverable 4</span></header>
+        <p class="eyebrow">Adaptive NPCs · checkpoints 3 of 3 · Chloe Lee</p>
+        <h2 id="checkpoints-evidence-heading">Checking that it works</h2>
+        <p class="ck-lead">I tested it two ways: automated tests, and rerunning the chase test from a saved file.</p>
+        <div class="ck-stats">
+          <div><strong>460</strong><span>tests run automatically on every PR</span></div>
+          <div><strong>2</strong><span>platforms: they run on both Linux and Mac</span></div>
+          <div><strong>6 / 6</strong><span>seeds: started from a saved file, the NPC still learned the new runner</span></div>
+          <div><strong>0</strong><span>changes: the frozen copy loaded from the same file stayed the same</span></div>
+        </div>
+        <p class="ck-foot">Every broken or mismatched file we tried was rejected, and the NPC kept working.</p>
+        <aside class="speaker-notes" data-time="0:15">For testing, there are 460 checks that run in CI on every PR, on Linux and Mac. That includes a bunch of broken and mismatched files, and all of them get rejected. I also reran the chase test starting from a saved checkpoint. It still adapts on all six seeds, and the frozen copy loaded from the same file doesn't change at all.</aside>
+      </section>
+
+      <section class="slide" id="testing-adaptive" aria-labelledby="testing-adaptive-heading" data-title="Adaptive: testing and evaluation" data-section="Technical">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>Adaptive NPCs / Deliverable 4</span></header>
+        <p class="eyebrow">Adaptive NPCs · testing · Chloe Lee</p>
+        <h2 id="testing-adaptive-heading">Testing</h2>
+        <p class="ck-lead">I also worked on testing:</p>
+        <div class="ck-cards">
+          <div><span class="ck-num">1</span><h3>Speed</h3><p>A decision takes about 5 µs, so the game doesn't slow down.</p></div>
+          <div><span class="ck-num">2</span><h3>Fair test</h3><p>We compare the learning NPC to a frozen copy.</p></div>
+          <div><span class="ck-num">3</span><h3>Clear rules</h3><p>Pass or fail is decided before we run the test.</p></div>
+        </div>
+        <aside class="speaker-notes" data-time="0:15">I also worked on testing. First, speed: a decision takes about five microseconds, so the game doesn't slow down. Second, to prove the NPC really adapts, we compare it to a frozen copy that doesn't learn. And third, we decide what counts as a pass before we run the test, so we can't fudge it afterwards.</aside>
+      </section>
+
+      <!-- Background NPC / Max Xu -->
+      <section class="slide background-slide" id="background-team" aria-labelledby="background-team-heading" data-title="Background NPC · Team" data-section="Background NPC">
+        <h2 id="background-team-heading">Background NPC Team</h2>
+        <p class="lead">Max Xu</p>
+        <aside class="speaker-notes" data-time="0:05">I’m Max Xu. I worked on ScholaMass and CampusCrowd.</aside>
+      </section>
+
+      <section class="slide background-slide" id="background-motivation" aria-labelledby="background-motivation-heading" data-title="Background NPC · Motivation" data-section="Background NPC">
+        <h2 id="background-motivation-heading">Why ScholaMass?</h2>
+        <ul class="background-steps">
+          <li>Schola ran ONNX inference one agent at a time on the game thread.</li>
+          <li>Unreal Mass stores crowd state in entity fragments. Model calls for thousands of NPCs compete for the frame budget.</li>
+          <li>ScholaMass connects Mass (from unreal) processors to batched inference and routes each result back to its entity.</li>
+        </ul>
+        <aside class="speaker-notes" data-time="0:15">Max Xu. Schola already supplied ONNX inference. Our background scheduler moves model calls to workers. ScholaMass is the adapter that gathers rows from Mass fragments, submits them to that scheduler, and applies results to the right entities on a later frame.</aside>
+      </section>
+
+      <section class="slide background-slide" id="demo-background" aria-labelledby="demo-background-heading" data-title="Background NPC · CampusCrowd recordings and performance" data-section="Background NPC">
+        <h2 id="demo-background-heading">CampusCrowd</h2>
+        <div class="background-videos">
+          <figure>
+            <video controls playsinline preload="metadata" poster="assets/campus-crowd-four-student-split-view.jpg"
+                   src="assets/campus-crowd-four-student-split-view.mp4" aria-label="Four-student CampusCrowd recording"></video>
+            <figcaption>Four students · Full day</figcaption>
+          </figure>
+          <figure>
+            <video controls playsinline preload="metadata" poster="assets/campus-crowd-100000-students-first-class.jpg"
+                   src="assets/campus-crowd-100000-students-first-class.mp4" aria-label="100,000-student CampusCrowd recording"></video>
+            <figcaption>100,000 students · First class</figcaption>
+          </figure>
+        </div>
+        <table class="background-benchmarks">
+          <caption class="sr-only">CampusCrowd benchmarks measured separately from the videos</caption>
+          <thead><tr><th scope="col">Students</th><th scope="col">Mode</th><th scope="col">Rows/call</th><th scope="col">Turns/s</th><th scope="col">Game-thread inference p99<br>(ms/frame)</th><th scope="col">Turn latency p99<br>(ms)</th><th scope="col">FPS</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">100,000</th><td>ScholaMass</td><td>45.9</td><td>3,310</td><td>1.729</td><td>25</td><td>59.49</td></tr>
+            <tr><th scope="row">100,000</th><td>Synchronous</td><td>1.0</td><td>3,276</td><td>4.741</td><td>10</td><td>55.06</td></tr>
+            <tr><th scope="row">300,000</th><td>ScholaMass</td><td>54.5</td><td>9,665</td><td>4.440</td><td>35</td><td>54.09</td></tr>
+            <tr><th scope="row">300,000</th><td>Synchronous</td><td>1.0</td><td>9,646</td><td>13.226</td><td>27</td><td>38.30</td></tr>
+          </tbody>
+        </table>
+        <aside class="speaker-notes" data-time="0:55">Both videos last 30 seconds. They can play side by side while you narrate. The left shows a full class day sped up and the right shows the first class for the large cohort. The table compares ScholaMass and synchronous inference at each crowd size. The 100,000-student pair was rendered; the 300,000-student pair ran headless. Compare modes within each crowd size. At 300,000, both modes applied about 9,650 turns per second with no dropped rows.</aside>
+      </section>
+
+      <section class="slide background-slide" id="tech-background" aria-labelledby="tech-background-heading" data-title="Background NPC · ScholaMass architecture" data-section="Background NPC">
+        <h2 id="tech-background-heading">ScholaMass architecture</h2>
+        <ol class="background-flow" aria-label="ScholaMass observation and action flow">
+          <li><strong>Gather</strong><span>Mass entities due to decide</span></li>
+          <li><strong>Queue</strong><span>One bucket per shared policy</span></li>
+          <li><strong>Infer</strong><span>Batched ONNX on workers</span></li>
+          <li><strong>Apply</strong><span>Return results on a later frame</span></li>
+        </ol>
+        <aside class="speaker-notes" data-time="0:30">Max Xu. Trace one student’s junction decision. Mass schedules tell the gather processor what is due. One world subsystem keeps a bounded queue for each policy bucket. Workers batch ONNX requests by policy. The bridge checks entity identity and request serial before it applies a completed action.</aside>
+      </section>
+
+      <section class="slide background-slide" id="background-api" aria-labelledby="background-api-heading" data-title="Background NPC · CampusCrowd API calls" data-section="Background NPC">
+        <h2 id="background-api-heading">ScholaMass in CampusCrowd</h2>
+        <div class="background-code-grid">
+          <pre><code>const int32 Bucket = Service
+    ? Service-&gt;<mark>AcquireBucket</mark>(*Provider, Definition,
+                             Settings, BucketError)
+    : INDEX_NONE;
+
+FScholaInferenceBucketFragment BucketFragment;
+<mark>BucketFragment.BucketId = Bucket;</mark></code></pre>
+          <pre><code><span class="background-comment">// WriteObservations</span>
+if (MigrationDay)
+    MigrationDay-&gt;<mark>WriteObservation</mark>(Agent.Instance, Row);
+
+<span class="background-comment">// ApplyActions</span>
+if (MigrationDay)
+    MigrationDay-&gt;<mark>ApplyAction</mark>(Agent.Instance, Row);</code></pre>
+        </div>
+        <aside class="speaker-notes" data-time="0:25">The highlighted calls are the API integration points. AcquireBucket binds the ONNX provider, input and output shapes, and scheduler settings. The crowd shares the bucket. The gather callback writes one row for each student due to decide. The apply callback passes the returned scores to CampusCrowd. The excerpts come from CrowdComparisonHost.cpp and CrowdProcessors.cpp.</aside>
+      </section>
+
+      <section class="slide background-slide" id="background-development" aria-labelledby="background-development-heading" data-title="Background NPC · Use and development" data-section="Background NPC">
+        <h2 id="background-development-heading">Develop and deploy in Docker</h2>
+        <ul class="background-steps">
+          <li>Sign in to <code>ghcr.io</code> for the Unreal Engine image.</li>
+          <li>Reopen in Dev Container and run <code>git lfs pull</code>.</li>
+          <li>Run <code>Scripts/build.sh</code> and <code>CAMPUS_EDITOR=1 Scripts/run.sh -Demo=Four</code>.</li>
+          <li>Run <code>Scripts/package.sh</code> for a standalone Linux build.</li>
+        </ul>
+        <aside class="speaker-notes" data-time="0:20">The devcontainer uses Unreal Engine 5.8.4. Run the scripts from Examples/CampusCrowd. Use F1 for the four-student day, F2 for scaling, and Tab to compare inference modes. Headless tests run with -nullrhi. Package output is in Saved/Package/Linux.</aside>
+      </section>
+
+      <section class="slide cover dark sp-slide sp-team-cover" id="shared-policy-team" aria-labelledby="shared-policy-team-heading" data-title="Shared Policy NPCs: team" data-section="Demo">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>CSC301 / Deliverable 04</span></header>
+        <div class="cover-content">
+          <div class="sp-reveal">
+            <p class="eyebrow">Advanced NPCs for AMD Schola</p>
+            <h1 id="shared-policy-team-heading">Shared Policy<br>team<span class="accent">.</span></h1>
+            <p class="lead">Shared Policy NPCs &middot; Deliverable 4</p>
+          </div>
+          <div class="cover-mark sp-team sp-reveal"><span>TEAM MEMBERS</span><ul><li>Clementine Yang</li><li>Hiu Yan (Jaela) Kwok</li></ul></div>
+        </div>
+        <aside class="speaker-notes" data-time="0:05">Introduce the Shared Policy team, Clementine Yang and Hiu Yan (Jaela) Kwok, in one sentence, then go straight into the demo.</aside>
+      </section>
+
+      <section class="slide sp-slide sp-nne-slide" id="shared-policy-nne-inference" aria-labelledby="shared-policy-nne-inference-heading" data-title="Shared Policy NPCs: NNE-backed inference" data-section="Demo">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>Shared Policy / Deliverable 04</span></header>
+        <div class="sp-title-row">
+          <div><p class="eyebrow">Clementine Yang &middot; Runtime integration</p><h2 id="shared-policy-nne-inference-heading">From mock policy to real inference<span class="accent">.</span></h2></div>
+          <a class="sp-pr" href="https://github.com/csc301-2026-f/9-AMD-Advanced-NPCs/pull/51" target="_blank" rel="noopener noreferrer"><span class="sp-pr-number">PR #51</span><span class="sp-status">Merged</span></a>
+        </div>
+        <div class="chart-layout sp-nne-layout">
+          <figure>
+            <svg class="diagram" viewBox="0 0 860 430" role="img" aria-labelledby="sp-nne-title sp-nne-desc">
+              <title id="sp-nne-title">NNE-backed shared policy inference path</title>
+              <desc id="sp-nne-desc">Three NPCs, bound to expert heads 0, 1 and 0, hand their observations to the Shared Policy Stepper. The stepper passes one batch to the NNE Shared Policy, which makes a single model call using Architecture A. The model produces an Expert 0 output and an Expert 1 output, and the policy selects and routes the matching action back to each NPC.</desc>
+              <defs><marker id="sp-nne-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#50645c"/></marker></defs>
+              <g stroke="#173d38" stroke-width="2">
+                <rect x="0" y="0" width="256" height="64" fill="#f5f3ec"/><rect x="302" y="0" width="256" height="64" fill="#f5f3ec"/><rect x="604" y="0" width="256" height="64" fill="#f5f3ec"/>
+                <rect x="90" y="94" width="680" height="64" fill="#e7efe6"/>
+                <rect x="90" y="184" width="680" height="64" fill="#e9b65c"/>
+                <rect x="30" y="284" width="360" height="56" fill="#f5f3ec"/><rect x="470" y="284" width="360" height="56" fill="#f5f3ec"/>
+                <rect x="90" y="374" width="680" height="56" fill="#173d38"/>
+              </g>
+              <g text-anchor="middle" fill="#173d38">
+                <g font-size="24" font-weight="600"><text x="128" y="29">NPC 1</text><text x="430" y="29">NPC 2</text><text x="732" y="29">NPC 3</text></g>
+                <g font-size="20" fill="#50645c"><text x="128" y="52">Expert 0</text><text x="430" y="52">Expert 1</text><text x="732" y="52">Expert 0</text></g>
+                <text x="430" y="123" font-size="24" font-weight="600">Shared Policy Stepper</text><text x="430" y="147" font-size="19" fill="#50645c">Collect observations and head bindings</text>
+                <text x="430" y="213" font-size="24" font-weight="600">NNE Shared Policy</text><text x="430" y="237" font-size="19">Architecture A &#183; single batched model call</text>
+                <text x="210" y="319" font-size="22" font-weight="600">Expert 0 output</text><text x="650" y="319" font-size="22" font-weight="600">Expert 1 output</text>
+                <text x="430" y="408" font-size="23" font-weight="600" fill="#f5f3ec">Select and route actions back to NPCs</text>
+              </g>
+              <g stroke="#50645c" stroke-width="2.5" fill="none">
+                <path d="M128 64 V79 H732 V64"/><path d="M430 64 V79"/>
+                <line x1="430" y1="79" x2="430" y2="90" marker-end="url(#sp-nne-arrow)"/>
+                <line x1="430" y1="158" x2="430" y2="180" marker-end="url(#sp-nne-arrow)"/>
+                <path d="M430 248 V266 H210 V280" marker-end="url(#sp-nne-arrow)"/><path d="M430 266 H650 V280" marker-end="url(#sp-nne-arrow)"/>
+                <path d="M210 340 V357 H650 V340"/><line x1="430" y1="357" x2="430" y2="370" marker-end="url(#sp-nne-arrow)"/>
+              </g>
+            </svg>
+            <figcaption>Integrating batched ONNX inference into our Shared Policy workflow.</figcaption>
+          </figure>
+          <div class="side-facts sp-reveal">
+            <div><strong>6 / 6</strong><span>Unreal automation tests passed</span></div>
+            <div><strong>1</strong><span>model call per batch, however many NPCs and roles are in it</span></div>
+            <div><strong>Verified</strong><span>Inference outputs validated against Python ONNX Runtime</span></div>
+          </div>
+        </div>
+        <p class="source-line">Pull request: <a href="https://github.com/csc301-2026-f/9-AMD-Advanced-NPCs/pull/51" target="_blank" rel="noopener noreferrer">github.com/csc301-2026-f/9-AMD-Advanced-NPCs/pull/51</a> &middot; <code>UNNESharedPolicy</code> runs Architecture A through Unreal NNE</p>
+        <aside class="speaker-notes" data-time="0:30">My contribution is PR #51, which replaces the mock shared policy with real inference. Walk the diagram top to bottom. Three NPCs are bound to expert heads: NPC 1 and NPC 3 use expert 0 and NPC 2 uses expert 1. The Shared Policy Stepper collects their observations and head bindings into one batch. UNNESharedPolicy then makes a single model call for the whole batch, using Architecture A, so both experts' outputs come back together. The policy selects the output that matches each NPC's bound head and routes that action back to the NPC. Verification: six Unreal automation tests pass, covering initialisation, mixed-head routing, reference outputs, rejecting invalid requests and unsupported models, and the stepper integration. Outputs are validated against Python ONNX Runtime.</aside>
+      </section>
+
+      <section class="slide sp-slide sp-lyra-slide" id="shared-policy-lyra" aria-labelledby="shared-policy-lyra-heading" data-title="Shared Policy NPCs: Lyra integration" data-section="Demo">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>Shared Policy / Deliverable 04</span></header>
+        <div class="sp-title-row">
+          <div><p class="eyebrow">Clementine Yang &middot; Gameplay integration</p><h2 id="shared-policy-lyra-heading">Bringing Schola into Lyra<span class="accent">.</span></h2></div>
+          <div class="sp-pr-pair"><a class="sp-pr" href="https://github.com/csc301-2026-f/9-AMD-Advanced-NPCs/pull/56" target="_blank" rel="noopener noreferrer"><span class="sp-pr-number">PR #56</span><span class="sp-status">Merged</span></a><a class="sp-pr" href="https://github.com/csc301-2026-f/9-AMD-Advanced-NPCs/pull/57" target="_blank" rel="noopener noreferrer"><span class="sp-pr-number">PR #57</span><span class="sp-status">Merged</span></a></div>
+        </div>
+        <p class="sp-roadmap-lead">Moving from isolated inference tests toward a real game environment.</p>
+        <div class="split sp-lyra-cards">
+          <article class="sp-card sp-reveal">
+            <span class="sp-plan-number">01</span>
+            <h3>Compatibility</h3>
+            <p>Resolved UE 5.8 UObject pointer issues so Lyra builds with Schola.</p>
+            <a class="sp-card-pr" href="https://github.com/csc301-2026-f/9-AMD-Advanced-NPCs/pull/56" target="_blank" rel="noopener noreferrer">PR #56</a>
+          </article>
+          <article class="sp-card sp-reveal">
+            <span class="sp-plan-number">02</span>
+            <h3>Reproducibility</h3>
+            <p>Automated setup and build scripts for macOS ARM64.</p>
+            <a class="sp-card-pr" href="https://github.com/csc301-2026-f/9-AMD-Advanced-NPCs/pull/57" target="_blank" rel="noopener noreferrer">PR #57</a>
+          </article>
+        </div>
+        <div class="takeaway sp-reveal"><span>Result</span><p><strong>Successfully built and launched Lyra with Schola enabled.</strong></p></div>
+        <aside class="speaker-notes" data-time="0:20">To move beyond isolated inference tests, I also worked on integrating Schola into the Lyra Starter Game. I resolved Unreal Engine 5.8 compatibility issues, PR #56, and added automated setup and build scripts for macOS ARM64, PR #57, making the integration easier to reproduce. We successfully built and launched Lyra with Schola enabled.</aside>
+      </section>
+
+      <section class="slide sp-slide sp-st-slide" id="shared-policy-statetree" aria-labelledby="shared-policy-statetree-heading" data-title="Shared Policy NPCs: StateTree-driven policy selection" data-section="Demo">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>Shared Policy / Deliverable 04</span></header>
+        <div class="sp-title-row">
+          <div><p class="eyebrow">Clementine Yang &middot; StateTree integration</p><h2 id="shared-policy-statetree-heading">One StateTree, multiple NPCs<span class="accent">.</span></h2></div>
+          <a class="sp-pr" href="https://github.com/csc301-2026-f/9-AMD-Advanced-NPCs/pull/67" target="_blank" rel="noopener noreferrer"><span class="sp-pr-number">PR #67</span><span class="sp-status">Merged</span></a>
+        </div>
+        <div class="sp-st-layout">
+          <div class="sp-st-col sp-reveal">
+            <p class="sp-column-label">Shared StateTree asset in Unreal Editor</p>
+            <figure class="sp-st-shot">
+              <img src="assets/statetree-patrol-chase.png" alt="StateTree editor showing a Root with two states. Patrol runs while Actor.Should Chase is False and can transition to Chase. Chase runs while Actor.Should Chase is True and can transition to Patrol.">
+              <figcaption>One asset defines both states; each NPC runs its own instance.</figcaption>
+            </figure>
+          </div>
+          <div class="sp-st-col sp-st-planned sp-reveal">
+            <p class="sp-column-label">Planned integration</p>
+            <div class="sp-st-policies">
+              <div class="sp-st-box sp-st-dashed"><strong>Patrol Policy</strong></div>
+              <div class="sp-st-box sp-st-dashed"><strong>Chase Policy</strong></div>
+            </div>
+            <div class="sp-st-bus is-merge" aria-hidden="true"></div>
+            <div class="sp-st-box sp-st-dashed sp-st-arch"><strong>Architecture C &middot; NNE Inference</strong></div>
+          </div>
+        </div>
+        <div class="sp-st-notes sp-reveal">
+          <p><strong>Verified:</strong> Multiple StateTree instances and runtime Patrol &harr; Chase transitions.</p>
+        </div>
+        <aside class="speaker-notes" data-time="0:25">PR #67 adds a StateTree-driven NPC demo in Lyra. The screenshot on the left is the shared StateTree asset in the Unreal Editor. It defines two states, Patrol and Chase, selected by the Actor's Should Chase value: Patrol while it is false, Chase while it is true. Each NPC runs its own instance of the asset. Several instances ran at once and switched between Patrol and Chase. Actor-specific logs are still needed to verify independent state selection. The dashed part is planned, not built: map each active state to its own specialized policy, Patrol Policy or Chase Policy, served through Architecture C with NNE inference.</aside>
+      </section>
+
+      <section class="slide sp-slide" id="shared-policy-scaling" aria-labelledby="shared-policy-scaling-heading" data-title="Shared Policy NPCs: A versus C scaling benchmark" data-section="Technical">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>Shared Policy / Deliverable 04</span></header>
+        <div class="sp-title-row">
+          <div><p class="eyebrow">Hiu Yan (Jaela) Kwok &middot; Benchmarking</p><h2 id="shared-policy-scaling-heading">Per-role models reduced request latency<span class="accent">.</span></h2></div>
+          <a class="sp-pr" href="https://github.com/csc301-2026-f/9-AMD-Advanced-NPCs/pull/55" target="_blank" rel="noopener noreferrer"><span class="sp-pr-number">PR #55</span><span class="sp-status">Merged</span></a>
+        </div>
+        <div class="split sp-lyra-cards">
+          <article class="sp-card"><h3>Architecture A · Baseline</h3><p>One ONNX model evaluates every head in a single call. Its selected actions serve as the reference.</p></article>
+          <article class="sp-card"><h3>Architecture C · Integration target</h3><p>One model per active role. C matched A’s actions and reduced median request latency across all 64 tested configurations, with larger model files.</p></article>
+        </div>
+        <div class="takeaway"><span>16 active heads · batch of 16</span><p>375 µs for A, 242 µs for C, measured end to end in Python ONNX Runtime on one Mac CPU.</p></div>
+        <aside class="speaker-notes" data-time="0:22">In Demo 3, I benchmarked C and D, the two designs Alex from AMD asked us to focus on. This time, I compared C with our baseline, Architecture A. On a Mac CPU, C made the same decisions and was faster in every setup we tried. That’s why we’re moving forward with C.</aside>
+      </section>
+
+      <section class="slide sp-slide" id="shared-policy-per-role" aria-labelledby="shared-policy-per-role-heading" data-title="Shared Policy NPCs: Architecture C implementation" data-section="Technical">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>Shared Policy / Deliverable 04</span></header>
+        <div class="sp-title-row">
+          <div><p class="eyebrow">Hiu Yan (Jaela) Kwok &middot; Runtime implementation</p><h2 id="shared-policy-per-role-heading">Architecture C extends Schola’s inference runtime<span class="accent">.</span></h2></div>
+          <a class="sp-pr" href="https://github.com/csc301-2026-f/9-AMD-Advanced-NPCs/pull/52" target="_blank" rel="noopener noreferrer"><span class="sp-pr-number">PR #52</span><span class="sp-status">Merged</span></a>
+        </div>
+        <div class="chart-layout sp-nne-layout">
+          <figure>
+            <svg class="diagram" viewBox="0 0 840 360" role="img" aria-labelledby="sp-c-title sp-c-desc">
+              <title id="sp-c-title">Architecture C routes mixed-role observations through separate ONNX models</title>
+              <desc id="sp-c-desc">The input order is NPC 1 Toward, NPC 2 Away, NPC 3 Toward. C groups NPCs 1 and 3 into the Toward batch and NPC 2 into the Away batch. Each batch runs one model call. C restores the action order to NPC 1, NPC 2, NPC 3.</desc>
+              <defs>
+                <marker id="sp-c-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#50645c"/></marker>
+              </defs>
+              <g stroke="#173d38" stroke-width="2">
+                <rect x="80" y="2" width="680" height="66" fill="#f5f3ec"/>
+                <rect x="80" y="99" width="680" height="52" fill="#e7efe6"/>
+                <rect x="20" y="195" width="370" height="70" fill="#f5f3ec"/>
+                <rect x="450" y="195" width="370" height="70" fill="#f5f3ec"/>
+                <rect x="80" y="297" width="680" height="60" fill="#173d38"/>
+              </g>
+              <g fill="none" stroke="#50645c" stroke-width="2.5" marker-end="url(#sp-c-arrow)">
+                <path d="M420 68 V96"/>
+                <path d="M420 151 V173 H205 V192"/>
+                <path d="M420 151 V173 H635 V192"/>
+                <path d="M205 265 V281 H350 V294"/>
+                <path d="M635 265 V281 H490 V294"/>
+              </g>
+              <g fill="#173d38" text-anchor="middle">
+                <text x="420" y="29" font-size="24" font-weight="600">Mixed-role observations</text>
+                <text x="420" y="54" font-size="20">NPC 1 Toward · NPC 2 Away · NPC 3 Toward</text>
+                <text x="420" y="132" font-size="24" font-weight="600">Group by role</text>
+                <text x="205" y="223" font-size="23" font-weight="600">Toward model · 1 call</text>
+                <text x="205" y="251" font-size="20">Batch: NPCs 1 and 3</text>
+                <text x="635" y="223" font-size="23" font-weight="600">Away model · 1 call</text>
+                <text x="635" y="251" font-size="20">Batch: NPC 2</text>
+                <text x="420" y="334" font-size="23" font-weight="600" fill="#f5f3ec">Restore action order: NPC 1 · NPC 2 · NPC 3</text>
+              </g>
+            </svg>
+            <figcaption>Architecture C · one ONNX model call per active role</figcaption>
+          </figure>
+          <div>
+            <h3>One call per active role</h3>
+            <p>Unreal NNE runs the matching ONNX model on each role batch.</p>
+            <h3>One action per NPC</h3>
+            <p>Architecture C restores the input order so the stepper can deliver each action to its NPC.</p>
+          </div>
+        </div>
+        <div class="takeaway"><span>Same stepper API</span><p>Developers configure a role-to-model mapping. The existing Shared Policy Stepper works with either architecture.</p></div>
+        <aside class="speaker-notes" data-time="0:23">My merged implementation adds Architecture C to our Schola extension through the existing policy interface. Clementine integrated Architecture A first, and C is the version we plan to use going forward. At a high level, C takes a batch of observations from NPCs in different roles, runs one model per group, and sends each NPC its action.</aside>
+      </section>
+
+      <section class="slide sp-slide" id="shared-policy-beacon-walkthrough" aria-labelledby="shared-policy-beacon-walkthrough-heading" data-title="Shared Policy NPCs: what the beacon demo verifies" data-section="Demo">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>Shared Policy / Deliverable 04</span></header>
+        <div class="sp-title-row">
+          <div><p class="eyebrow">Hiu Yan (Jaela) Kwok &middot; Unreal gameplay verification</p><h2 id="shared-policy-beacon-walkthrough-heading">What the beacon demo verifies<span class="accent">.</span></h2></div>
+          <a class="sp-pr" href="https://github.com/csc301-2026-f/9-AMD-Advanced-NPCs/pull/66" target="_blank" rel="noopener noreferrer"><span class="sp-pr-number">PR #66</span><span class="sp-status">Unreal example</span></a>
+        </div>
+        <div class="split sp-lyra-cards">
+          <article class="sp-card"><h3>In the viewport</h3><p>Move the beacon with WASD. Three NPCs steer toward it and three steer away. Changing direction gives all six NPCs new observations.</p></article>
+          <article class="sp-card"><h3>In the Output Log</h3><p><code>LogSharedPolicyD4</code> reports six applied actions and two model calls per decision step. One call serves the Toward batch and the other serves the Away batch.</p></article>
+        </div>
+        <div class="takeaway"><span>What ties them together</span><p>The Shared Policy Stepper collects observations, submits them to Architecture C, and applies the returned action to each NPC.</p></div>
+        <aside class="speaker-notes" data-time="0:21">Clementine and I put together two demos. First, I’ll show you the beacon scene I built and configured in Unreal. It shows Architecture C batching NPCs by role. All six NPCs make decisions in the same step, and Architecture C runs the model once for each group, so two model calls give us six steering actions.</aside>
+      </section>
+
+      <section class="slide sp-slide sp-video-slide" id="demo-shared" aria-labelledby="demo-shared-heading" data-title="Shared Policy NPCs: beacon runtime demo" data-section="Demo">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>Runtime demonstration</span></header>
+        <div class="sp-title-row">
+          <div><h2 id="demo-shared-heading">From observations to steering in one step<span class="accent">.</span></h2></div>
+          <p class="sp-video-credit">Hiu Yan (Jaela) Kwok &middot; Unreal Runtime Demo &middot; 00:47</p>
+        </div>
+        <figure class="sp-video">
+          <video controls muted playsinline preload="metadata" style="aspect-ratio:1600 / 1132" aria-label="Unreal beacon demo showing the Toward and Away NPC groups and the Shared Policy decision log">
+            <source src="assets/beacon-demo.mp4" type="video/mp4">
+            <a href="assets/beacon-demo.mp4">Open the beacon demo recording</a>
+          </video>
+          <figcaption>The stepper applies six steering actions from two model calls per decision step. <a href="https://github.com/csc301-2026-f/9-AMD-Advanced-NPCs/pull/66">PR #66</a></figcaption>
+        </figure>
+        <aside class="speaker-notes" data-time="0:24">[Play the clip from around 0:15.] As I move the beacon, these three NPCs follow it, and the other three steer away. [Point to the log around 0:28.] You can see six steering actions from just two model calls, one for each group. [After the clip.] Next, Clementine will show NPCs switching between Patrol and Chase in Lyra, Epic’s sample game for Unreal Engine. That’s the piece we’ll connect to our shared policy next.</aside>
+      </section>
+
+      <section class="slide sp-slide sp-video-slide" id="shared-policy-statetree-demo" aria-labelledby="shared-policy-statetree-demo-heading" data-title="Shared Policy NPCs: Lyra runtime demo" data-section="Demo">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>Runtime demonstration</span></header>
+        <div class="sp-title-row">
+          <div><h2 id="shared-policy-statetree-demo-heading">StateTree in action<span class="accent">.</span></h2></div>
+          <p class="sp-video-credit">Clementine Yang &middot; Lyra Runtime Demo &middot; 00:33</p>
+        </div>
+        <figure class="sp-video">
+          <video controls muted playsinline preload="metadata" aria-label="Lyra runtime demo: multiple NPC instances switching between Patrol and Chase at runtime">
+            <source src="assets/statetree-runtime-demo.mp4" type="video/mp4">
+            Your browser can't play this video. The file is deliverables/D4/assets/statetree-runtime-demo.mp4.
+          </video>
+          <figcaption>Multiple NPC instances &middot; Runtime state transitions</figcaption>
+        </figure>
+        <aside class="speaker-notes" data-time="0:33">Press play and narrate over the clip; don't let it run silently. In Lyra, several NPCs each run their own instance of the shared StateTree, and you can see them switch between Patrol and Chase at runtime. Be clear about scope: this shows StateTree-driven state changes, not different neural policies yet. Mapping each state to its own policy through Architecture C is the next step. Fallback use: if the live Lyra run fails, this clip is the recording of the same build.</aside>
+      </section>
+
+      <section class="slide sp-slide sp-rm-slide" id="shared-policy-roadmap" aria-labelledby="shared-policy-roadmap-heading" data-title="Shared Policy NPCs: from inference to gameplay" data-section="Demo">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>Shared Policy / Deliverable 04</span></header>
+        <p class="eyebrow">Roadmap &middot; Towards D5</p>
+        <h2 id="shared-policy-roadmap-heading">From inference to gameplay<span class="accent">.</span></h2>
+        <p class="sp-roadmap-lead">Connecting our inference framework with StateTree-driven NPC behavior.</p>
+        <div class="sp-rm-flow sp-reveal">
+          <div class="sp-rm-sources">
+            <div class="sp-rm-box is-done"><span class="sp-rm-tag">Implemented</span><strong>Cube Demo</strong><span>Architecture C &middot; real NNE inference</span></div>
+            <div class="sp-rm-box is-done"><span class="sp-rm-tag">Implemented</span><strong>Lyra Demo</strong><span>StateTree &middot; runtime transitions</span></div>
+          </div>
+          <div class="sp-rm-merge" aria-hidden="true"><span>&rarr;</span></div>
+          <ol class="sp-rm-stages">
+            <li class="sp-rm-box is-planned"><span class="sp-rm-num">01</span><strong>Dynamic Policy Selection</strong><span>Map active states to specialized policies.</span></li>
+            <li class="sp-rm-box is-planned"><span class="sp-rm-num">02</span><strong>Runtime Batch Regrouping</strong><span>Group NPCs by their current policy.</span></li>
+            <li class="sp-rm-box is-planned"><span class="sp-rm-num">03</span><strong>End-to-End Gameplay</strong><span>Apply inference outputs to NPC behavior.</span></li>
+          </ol>
+          <div class="sp-rm-goal" aria-label="Final goal"><span class="sp-rm-tag">Goal</span><strong>D5 &middot; Integrated Gameplay Demo</strong></div>
+        </div>
+        <div class="legend-row sp-rm-legend"><span class="is-done">Implemented</span><span class="is-planned">Planned</span></div>
+        <div class="sp-rm-eval sp-reveal">
+          <p class="sp-column-label">Further evaluation</p>
+          <ul><li>Latency</li><li>Memory &amp; Storage</li><li>Scalability</li></ul>
+        </div>
+        <aside class="speaker-notes" data-time="0:20">So far we have two working pieces. The Cube demo runs Architecture C with real NNE inference, and the Lyra demo runs StateTrees with runtime Patrol and Chase transitions. For D5 we connect them in three steps: first, dynamic policy selection, which maps each NPC's active state to a specialized policy; second, runtime batch regrouping, which groups NPCs by their current policy so each group still goes through one batched call; and third, end-to-end gameplay, applying the inference outputs to NPC behavior. The goal is an integrated gameplay demo in D5. We will also keep evaluating latency, memory and storage, and scalability. Solid boxes are done; dashed boxes are planned.</aside>
+      </section>
+
+      <section class="slide cover dark sp-slide sp-team-cover" id="event-team" aria-labelledby="event-team-heading" data-title="Event NPCs: team" data-section="Demo">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>CSC301 / Deliverable 04</span></header>
+        <div class="cover-content">
+          <div class="sp-reveal">
+            <p class="eyebrow">Advanced NPCs for AMD Schola</p>
+            <h1 id="event-team-heading">Event<br>team<span class="accent">.</span></h1>
+            <p class="lead">Event NPCs &middot; Deliverable 4</p>
+          </div>
+          <div class="cover-mark sp-team sp-reveal"><span>TEAM MEMBERS</span><ul><li>Prithvi Ajay</li></ul></div>
+        </div>
+        <aside class="speaker-notes" data-time="0:05">Introduce the Event team, Prithvi Ajay, in one sentence, then go straight into the demo.</aside>
+      </section>
+
+      <section class="slide" id="demo-event" aria-labelledby="demo-event-heading" data-title="Demo: event NPCs" data-section="Demo">
+        <header class="slide-header">
+          <span class="wordmark">schola<span class="brand-dot">.</span></span>
+          <span>Demo 4 / Event NPCs</span>
+        </header>
+      
+        <p class="eyebrow">User flow 4 · Event-driven inference</p>
+        <h2 id="demo-event-heading">
+          NPCs decide only when needed<span class="accent">.</span>
+        </h2>
+      
+        <div class="split demo-split">
+          <div>
+            <h3>The developer workflow</h3>
+            <ol class="dev-steps">
+              <li>
+                <span>01</span>
+                <p>Configure NPC agents and their Schola policy.</p>
+              </li>
+              <li>
+                <span>02</span>
+                <p>Subscribe agents to relevant gameplay events.</p>
+              </li>
+              <li>
+                <span>03</span>
+                <p>Trigger inference on an event; change subscriptions at runtime.</p>
+              </li>
+            </ol>
+          </div>
+      
+
+          <div>
+            <h3>Event NPCs</h3>
+          
+            <figure style="margin: 0;">
+              <video
+                controls
+                muted
+                playsinline
+                preload="metadata"
+                style="width: 100%; max-height: 390px; background: #000; border-radius: 4px;"
+                aria-label="Event NPCs runtime demonstration">
+          
+                <source src="assets/event-npc-demo.mp4" type="video/mp4">
+              </video>
+          
+              <figcaption style="margin-top: 12px;">
+                Six agents · Two gameplay events · Dynamic subscriptions
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+      
+        <div class="takeaway">
+          <span>Watch for</span>
+          <p>Only subscribed agents execute policy decisions; unsubscribed agents no longer respond to that event.</p>
+        </div>
+      
+      </section>
+
+      <!-- ============ 3. TECHNICAL DISCUSSION (5:05) ============ -->
+      <section class="slide dark divider" id="technical" aria-labelledby="technical-heading" data-title="Technical discussion" data-section="Technical">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>Technical discussion / Deliverable 4</span></header>
+        <h2 id="technical-heading">How it works<span class="accent">.</span></h2>
+        <p class="intro">How the four NPC types fit one Schola architecture, and how we keep it working.</p>
+        <p class="divider-time">Architecture · quality · requirements</p>
+        <aside class="speaker-notes" data-time="0:05">Transition only.</aside>
+      </section>
+
+      <section class="slide" id="architecture" aria-labelledby="architecture-heading" data-title="Shared architecture" data-section="Technical">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>Architecture / Deliverable 4</span></header>
+        <p class="eyebrow">Architecture</p>
+        <h2 id="architecture-heading">Every NPC type is a new stepper or policy</h2>
+        <svg class="diagram" viewBox="0 0 1420 470" role="img" aria-labelledby="arch-title arch-desc">
+          <title id="arch-title">Shared architecture of the four NPC types</title>
+          <desc id="arch-desc">Game code sits on top. Below it, three Schola layers: the stepper decides when, the policy decides how, and the execution layer decides where. Each NPC type adds a box in one or more layers.</desc>
+          <rect x="0" y="0" width="1420" height="64" fill="#173d38"/>
+          <text x="710" y="40" text-anchor="middle" font-size="24" fill="#f5f3ec" font-weight="600">Game code: agents observe and act</text>
+          <g font-size="19" fill="#50645c" font-weight="600" letter-spacing="1.5">
+            <text x="0" y="137">WHEN · stepper</text><text x="0" y="267">HOW · policy</text><text x="0" y="397">WHERE · execution</text>
+          </g>
+          <g font-size="20" fill="#50645c" font-weight="600" text-anchor="middle">
+            <text x="400" y="96">Adaptive</text><text x="660" y="96">Background</text><text x="920" y="96">Shared Policy</text><text x="1180" y="96">Event</text>
+          </g>
+          <g stroke="#173d38" stroke-width="2">
+            <rect x="285" y="108" width="230" height="64" fill="#e9b65c"/><rect x="545" y="108" width="230" height="64" fill="#e9b65c"/><rect x="805" y="108" width="230" height="64" fill="#e9b65c"/><rect x="1065" y="108" width="230" height="64" fill="#e9b65c"/>
+            <rect x="285" y="238" width="230" height="64" fill="#e9b65c"/><rect x="545" y="238" width="230" height="64" fill="#e9b65c"/><rect x="805" y="238" width="230" height="64" fill="#e9b65c"/><rect x="1065" y="238" width="230" height="64" fill="#f5f3ec"/>
+            <rect x="285" y="368" width="230" height="64" fill="#e9b65c"/><rect x="545" y="368" width="230" height="64" fill="#e9b65c"/><rect x="805" y="368" width="230" height="64" fill="#f5f3ec"/><rect x="1065" y="368" width="230" height="64" fill="#f5f3ec"/>
+          </g>
+          <g font-size="18" fill="#173d38" text-anchor="middle">
+            <text x="400" y="146">UAdaptiveStepper</text><text x="660" y="146">UBackgroundStepper</text><text x="920" y="146">USharedPolicyStepper</text><text x="1180" y="146">UEventStepper</text>
+            <text x="400" y="276">URLToolsNPCPolicy</text><text x="660" y="276">UNPCInferencePolicy</text><text x="920" y="276">UNNESharedPolicy</text><text x="1180" y="276">any Schola policy</text>
+            <text x="400" y="406">RLtools learner</text><text x="660" y="406">NNE workers</text><text x="920" y="406">Unreal NNE</text><text x="1180" y="406">caller's thread</text>
+          </g>
+          <g stroke="#50645c" stroke-width="2" marker-end="url(#arrow)">
+            <line x1="400" y1="172" x2="400" y2="234"/><line x1="660" y1="172" x2="660" y2="234"/><line x1="920" y1="172" x2="920" y2="234"/><line x1="1180" y1="172" x2="1180" y2="234"/>
+            <line x1="400" y1="302" x2="400" y2="364"/><line x1="660" y1="302" x2="660" y2="364"/><line x1="920" y1="302" x2="920" y2="364"/><line x1="1180" y1="302" x2="1180" y2="364"/>
+          </g>
+          <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#50645c"/></marker></defs>
+          <g font-size="17" fill="#50645c"><text x="0" y="160">Schola IStepper</text><text x="0" y="290">Schola IPolicy</text><text x="0" y="420">Unreal / NNE</text></g>
+        </svg>
+        <div class="legend-row"><span class="is-new">Built by this project</span><span class="is-existing">Existing Schola or Unreal</span></div>
+        <aside class="speaker-notes" data-time="0:40">Walk the diagram top to bottom once. Game code only implements agents. A stepper decides when NPCs decide, a policy decides how, and the bottom row is where the work runs. The key design choice: every NPC type is a new implementation of an existing Schola interface, so game code never touches RLtools, ONNX Runtime or worker threads, and the types compose. For example, the event stepper works with any policy.</aside>
+      </section>
+
+      <section class="slide" id="tech-event" aria-labelledby="tech-event-heading" data-title="Event: design" data-section="Technical">
+      
+        <header class="slide-header">
+          <span class="wordmark">schola<span class="brand-dot">.</span></span>
+          <span>Event NPCs / Deliverable 4</span>
+        </header>
+      
+        <p class="eyebrow">Event NPCs · Design</p>
+        <h2 id="tech-event-heading">
+          Inference on demand<span class="accent">.</span>
+        </h2>
+      
+        <div class="chart-layout" style="grid-template-columns: 1.6fr 1fr">
+      
+          <figure>
+            <svg class="diagram" viewBox="0 0 840 405" role="img"
+                 aria-labelledby="event-flow-title event-flow-desc">
+      
+              <title id="event-flow-title">
+                Event-driven inference pipeline
+              </title>
+      
+              <desc id="event-flow-desc">
+                A gameplay event selects subscribed agents.
+                The Event Stepper observes their state,
+                evaluates the policy and applies their actions.
+              </desc>
+      
+              <defs>
+                <marker id="event-arrow" viewBox="0 0 10 10"
+                        refX="9" refY="5" markerWidth="7"
+                        markerHeight="7" orient="auto">
+                  <path d="M0 0 L10 5 L0 10Z" fill="#50645c"/>
+                </marker>
+              </defs>
+      
+              <!-- Architecture boxes -->
+              <g stroke="#173d38" stroke-width="2">
+                <rect x="40" y="0" width="350" height="56" fill="#e3eaf1"/>
+                <rect x="450" y="0" width="350" height="56" fill="#f4e5c9"/>
+      
+                <rect x="160" y="86" width="520" height="64" fill="#e9b65c"/>
+                <rect x="160" y="180" width="520" height="56" fill="#e9b65c"/>
+      
+                <rect x="0" y="276" width="250" height="64" fill="#f5f3ec"/>
+                <rect x="295" y="276" width="250" height="64" fill="#f5f3ec"/>
+                <rect x="590" y="276" width="250" height="64" fill="#f5f3ec"/>
+      
+                <rect x="160" y="366" width="520" height="38" fill="#173d38"/>
+              </g>
+      
+              <!-- Architecture labels -->
+              <g text-anchor="middle" fill="#173d38"
+                 font-size="23" font-weight="600">
+      
+                <text x="215" y="35">PlayerTurnEnded</text>
+                <text x="625" y="35">AlarmTriggered</text>
+      
+                <text x="420" y="112">Event subscriptions</text>
+                <text x="420" y="136" font-size="18" font-weight="400">
+                  Select matching agents
+                </text>
+      
+                <text x="420" y="215">UEventStepper</text>
+      
+                <text x="125" y="302">Observe</text>
+                <text x="125" y="326" font-size="18" font-weight="400">
+                  Collect state
+                </text>
+      
+                <text x="420" y="302">BatchedThink</text>
+                <text x="420" y="326" font-size="18" font-weight="400">
+                  Evaluate policy
+                </text>
+      
+                <text x="715" y="302">Act</text>
+                <text x="715" y="326" font-size="18" font-weight="400">
+                  Apply actions
+                </text>
+      
+                <text x="420" y="392" fill="#f5f3ec" font-size="20">
+                  Only selected NPCs respond
+                </text>
+              </g>
+      
+              <!-- Connecting arrows -->
+              <g stroke="#50645c" stroke-width="2.5" fill="none">
+      
+                <path d="M215 56 V71 H625 V56"/>
+      
+                <path d="M420 71 V82"
+                      marker-end="url(#event-arrow)"/>
+      
+                <path d="M420 150 V176"
+                      marker-end="url(#event-arrow)"/>
+      
+                <path d="M420 236 V254 H125 V272"
+                      marker-end="url(#event-arrow)"/>
+      
+                <path d="M250 308 H291"
+                      marker-end="url(#event-arrow)"/>
+      
+                <path d="M545 308 H586"
+                      marker-end="url(#event-arrow)"/>
+      
+                <path d="M715 340 V352 H420 V362"
+                      marker-end="url(#event-arrow)"/>
+              </g>
+            </svg>
+      
+            <div class="legend-row">
+              <span class="is-new">Event integration</span>
+              <span class="is-existing">Existing Schola workflow</span>
+            </div>
+          </figure>
+      
+          <div class="decision-list">
+            <div>
+              <h3>Runtime subscriptions</h3>
+              <p>Subscribe or unsubscribe agents without changing their policy.</p>
+            </div>
+      
+            <div>
+              <h3>Verified in Unreal</h3>
+              <p>Selective event routing, policy actions and dynamic unsubscription.</p>
+            </div>
+      
+            <div>
+              <h3>Trade-off</h3>
+              <p>Inference runs on the caller's thread.</p>
+            </div>
+          </div>
+      
+        </div>
+      
+        <div class="takeaway">
+          <span>Key decision</span>
+          <p>Separate when inference happens from how Schola evaluates the policy.</p>
+        </div>
+      
+      </section>
+
+      <section class="slide" id="quality" aria-labelledby="quality-heading" data-title="Testing, CI and deployment" data-section="Technical">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>Engineering quality / Deliverable 4</span></header>
+        <h2 id="quality-heading">Testing and deployment</h2>
+        <div class="split" style="grid-template-columns: 1.6fr 1fr; gap: 48px">
+          <table class="comparison-table compact-table"><caption class="sr-only">Automated tests by component and where they run</caption>
+            <thead><tr><th scope="col" style="width:38%">Component</th><th scope="col">Automated tests</th><th scope="col" style="width:26%">Runs</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Adaptive learner</th><td>460 learner and checkpoint checks</td><td><span class="status-pill status-ok">CI</span> path-filtered</td></tr>
+              <tr><th scope="row">Chase simulator</th><td>7 smoke checks</td><td><span class="status-pill status-ok">CI</span> path-filtered</td></tr>
+              <tr><th scope="row">Adaptive in Unreal</th><td>Policy, stepper, world service</td><td>Local script</td></tr>
+              <tr><th scope="row">Chase demo</th><td>Played on Windows</td><td>Manual</td></tr>
+              <tr><th scope="row">Background and Mass</th><td>43 Unreal tests plus Python navigation tests</td><td>Devcontainer</td></tr>
+              <tr><th scope="row">Shared Policy</th><td>pytest; 48 NNE reports gated on correctness</td><td>Local script</td></tr>
+            </tbody>
+          </table>
+          <div class="decision-list">
+            <div><h3>Docker development</h3><p>Unreal 5.8.4 devcontainer for editor builds, automation, and headless smoke tests.</p></div>
+            <div><h3>Deployed automatically</h3><p><b>dev:</b> every push to main updates the dev pre-release. <b>release:</b> a tag such as D4 publishes its release. Both ship the plugin package.</p></div>
+          </div>
+        </div>
+        <div class="takeaway"><span>Constraint</span><p>GitHub Actions runs native checks. Docker provides the Unreal toolchain.</p></div>
+        <aside class="speaker-notes" data-time="0:25">Distinguish the hosted native PR checks from the Unreal suites in Docker; the devcontainer pins Unreal 5.8.4. Deployment is automatic to two environments: every push to main repackages the plugin into the dev pre-release, and pushing a tag such as D4 publishes that release with its own package. The packaging step fails on a missing module or a library that was not downloaded. The CampusCrowd Linux build is still packaged in the devcontainer and attached by hand.</aside>
+      </section>
+
+      <section class="slide" id="nfr" aria-labelledby="nfr-heading" data-title="Non-functional requirements" data-section="Technical">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>Engineering quality / Deliverable 4</span></header>
+        <p class="eyebrow">Non-functional requirements</p>
+        <h2 id="nfr-heading">Fast, bounded and checked</h2>
+        <table class="comparison-table compact-table"><caption class="sr-only">Non-functional requirements, responses and evidence</caption>
+          <thead><tr><th scope="col" style="width:22%">Concern</th><th scope="col">Response</th><th scope="col" style="width:30%">Measured</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Frame budget</th><td>Model calls and training run on workers; the game thread only gathers and applies</td><td>CampusCrowd inference p99: 0.141 ms/frame for 1,600 students; adaptive decisions: 5–11 µs</td></tr>
+            <tr><th scope="row">Bounded resources</th><td>Fixed queue, row, byte and replay limits; overload is rejected and counted</td><td>8.6 MB per adaptive learner; zero dropped rows in both CampusCrowd captures</td></tr>
+            <tr><th scope="row">Correctness</th><td>Outcomes must match their decision; shared-policy results gated on an oracle</td><td>Attribution tests; 48/48 NNE reports correct</td></tr>
+            <tr><th scope="row">Reliability</th><td>Atomic, validated checkpoints; teardown with work in flight is tested</td><td>A failed load leaves the learner unchanged</td></tr>
+          </tbody>
+        </table>
+        <aside class="speaker-notes" data-time="0:20">These are the concerns that matter for a game runtime library: frame time, memory, correct results and safe failure. Scheduling is cooperative, so we make no hard real-time guarantee. The README’s Non-functional requirements section links the reports.</aside>
+      </section>
+
+      <!-- ============ 4. ACCESS (2:00) ============ -->
+      <section class="slide" id="access" aria-labelledby="access-heading" data-title="Accessing and maintaining it" data-section="Access">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>Access and handoff / Deliverable 4</span></header>
+        <p class="eyebrow">Accessing the product</p>
+        <h2 id="access-heading">How AMD gets, runs and maintains it</h2>
+        <div class="three-columns workflow">
+          <div><span class="step-number">01</span><h3 style="color:var(--ink)">Get it</h3><p>Use the tagged plugin source or add Schola to an Unreal 5.8 project as Plugins/Schola.</p></div>
+          <div><span class="step-number">02</span><h3 style="color:var(--ink)">Run it</h3><p>The <a href="../../README.md#docker-devcontainer">Docker quick start</a> covers the engine image, CampusCrowd build, and standalone Linux package. Chase demo: open NativeLearning, press Play.</p></div>
+          <div><span class="step-number">03</span><h3 style="color:var(--ink)">Maintain it</h3><p>The <a href="../../DEVELOPMENT.md">maintainer guide</a> covers repository layout, test commands, and extension points.</p></div>
+        </div>
+        <div class="takeaway"><span>Handoff</span><p>Merged main and the D4 release, plus a walkthrough of the maintainer guide with AMD.</p></div>
+        <aside class="speaker-notes" data-time="2:00">Keep this short and point to the documents rather than reading them. Schola is a source-distributed plugin, so there is no hosted URL; the release is the product. Adaptive learning needs no Python service or downloaded model. At the end of term we hand over the merged repository, the tagged release and the maintainer guide, and walk AMD's team through it. Show how AMD can build from a checkout in the devcontainer and package the tagged version with the same engine. Close with who to contact for questions after the term and where open work is ranked (DEVELOPMENT.md, Open work).</aside>
+      </section>
+
+      <!-- ============ 5. KEY LEARNINGS (1:30) ============ -->
+      <section class="slide" id="learnings" aria-labelledby="learnings-heading" data-title="Key learnings" data-section="Learnings">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>Key learnings / Deliverable 4</span></header>
+        <p class="eyebrow">If we did it again</p>
+        <h2 id="learnings-heading">What we would change, and why</h2>
+        <div class="card-grid team-learnings" style="grid-template-columns: repeat(5, 1fr); gap: 24px">
+          <div><h3>Pick the stack from the shipping constraint</h3><p>We planned gRPC to a Python trainer. A shipped game can't carry one, so we moved to native C++ and rewrote the integration.</p><p class="because">Partner need → tech stack → what we could test.</p></div>
+          <div><h3>Fix the experiment before tuning</h3><p>A frozen-copy control and criteria fixed in advance exposed what learning curves hid: the inherited 60k replay buffer adapted too slowly.</p><p class="because">Evaluation design → product default.</p></div>
+          <div><h3>Make the core testable off-engine</h3><p>Course CI can't run Unreal, and several of us develop on macOS. An engine-free learner build put it in CI. We'd do it in week 1.</p><p class="because">Platform → process → quality.</p></div>
+          <div><h3>Measure latency and frame cost together</h3><p>Batching saved game-thread time, but students waited longer for turns. We would track the two metrics from the first playable build.</p><p class="because">Runtime scheduling → player-visible behavior → benchmark.</p></div>
+          <div><h3>Press Play early</h3><p>Tests passed. The first real run in Unreal still broke.</p><p class="because">Headless tests → missed bugs → play it sooner.</p></div>
+        </div>
+        <aside class="speaker-notes" data-time="1:30">Technical learnings score above process ones, and multi-dimensional thinking is what earns full marks, so name the chain on each card. 1: D1 planned gRPC to Python; the partner's need for learning in a shipped game made a separate Python process unacceptable, which drove the move to RLtools in C++. That change is also what made the learner testable without Unreal. 2: Without a frozen-copy control and fixed criteria we would have shipped chase_sim's 60k replay buffer; the controlled runs showed 2 of 3 seeds passing versus 6 of 6 at 10k. 3: Our Unreal C++ can only be verified on Windows, which slowed review. An engine-free build from the start would have put the numerics under CI from day one. Max: add request-to-action latency to the performance budget from the beginning. The higher p99 affects how long a student waits at a junction even when the frame rate is stable. 4 (adaptive, Unreal demo): the engine-free tests prove the maths, not the game. Building the playable chase demo on Windows found problems none of them could: modules that compiled but didn't link, an empty level with no light so everything rendered black, and a decision loop that halved the speed. We'd press Play in week 1.</aside>
+      </section>
+
+      <!-- ============ 6. QUESTIONS ============ -->
+      <section class="slide dark an-questions" id="questions" aria-labelledby="questions-heading" data-title="Questions" data-section="Questions">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>Questions / Deliverable 4</span></header>
+        <h2 id="questions-heading">Questions<span class="accent">.</span></h2>
+        <p class="an-statement">Four NPC types, one Schola architecture.</p>
+        <div class="closing-links"><p><a href="../../README.md">README</a></p><p><a href="../../DEVELOPMENT.md">Maintainer guide</a></p><p>Team 9 · AMD Schola</p></div>
+        <aside class="speaker-notes" data-time="About 5:00">Answer directly and say "we didn't measure that" when it's true. Backup slides follow: adaptive per-seed results and references. Adaptive questions to expect: why SAC by default (continuous actions, replay makes it sample-efficient); why not keep Python (shipping and per-decision latency); what happens when training falls behind (NPCs keep acting on the latest policy; adaptation slows); how attribution works (each outcome carries session, agent, episode, decision and policy version).</aside>
+      </section>
+
+      <!-- ============ BACKUP ============ -->
+      <section class="slide" id="backup-adaptive" aria-labelledby="backup-adaptive-heading" data-title="Backup: adaptive per-seed results" data-section="Backup">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>Backup / Adaptive NPCs</span></header>
+        <p class="eyebrow">Backup · chase adaptation on the plugin learner</p>
+        <h2 id="backup-adaptive-heading">Per-seed results by replay size</h2>
+        <table class="comparison-table compact-table"><caption class="sr-only">Chase adaptation results for each replay size</caption>
+          <thead><tr><th scope="col">Replay</th><th scope="col">Seeds passing 1–4</th><th scope="col">Recovery to 0.80 (moves)</th><th scope="col">Failing seed</th><th scope="col">After window: min · final</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">10k (shipped)</th><td>6 / 6</td><td>4,396 – 13,999</td><td>none</td><td>0.54–0.81 · 0.88–1.00</td></tr>
+            <tr><th scope="row">20k</th><td>5 / 6</td><td>7,668 – 17,473</td><td>seed 3: gap exactly 0.20</td><td>0.59–0.82 · 0.78–1.00</td></tr>
+            <tr><th scope="row">60k (chase_sim)</th><td>2 / 3</td><td>12,469 – 19,602</td><td>seed 3: gap 0.05</td><td>0.36–0.77 · 0.69–0.99</td></tr>
+          </tbody>
+        </table>
+        <p class="source-line">Criteria: ≥0.50 before the switch, ≤0.80 right after, ≥0.80 within 20,000 moves, frozen copy more than 0.20 below at 20,000 moves, on every seed. Source: Tools/ScholaRLToolsNative/CHASE-ADAPTATION.md.</p>
+        <aside class="speaker-notes" data-time="Backup">Runs are deterministic; a second full run reproduced every CSV row. Seed 3 shares pre-switch training at 20k and 60k because the buffer never filled before the switch, and that snapshot already catches 0.72 on the new runner, which leaves little room for criterion 4.</aside>
+      </section>
+
+      <section class="slide references" id="references" aria-labelledby="references-heading" data-title="References" data-section="Backup">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>Backup / References</span></header>
+        <h2 id="references-heading">References</h2>
+        <div class="split">
+          <ol class="reference-list">
+            <li><a href="../../README.md">README: core workflows, NFRs, limitations</a></li>
+            <li><a href="../../DEVELOPMENT.md">Maintainer guide</a></li>
+            <li><a href="../../Tools/ScholaRLToolsNative/CHASE-ADAPTATION.md">Chase adaptation on the plugin learner</a></li>
+            <li><a href="../../Tools/ScholaRLToolsNative/SCALING.md">Adaptive scaling benchmark</a></li>
+            <li><a href="../../Docs/Sphinx/guides/adaptive_stepper.rst">Adaptive stepper guide</a></li>
+          </ol>
+          <ol class="reference-list" start="6">
+            <li><a href="../D3/README.md">Deliverable 3</a></li>
+            <li><a href="../D1/planning.md">D1 user stories</a></li>
+            <li><a href="../../Examples/CampusCrowd/README.md">CampusCrowd workflows, model, and benchmarks</a></li>
+            <li><a href="../../Docs/Sphinx/guides/mock_inference_paradigms.rst">Schola background inference guide</a></li>
+          </ol>
+        </div>
+        <aside class="speaker-notes" data-time="Backup">Links are relative to the repository.</aside>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="controls" aria-label="Presentation controls">
+    <div class="controls-left"><span class="deck-name">SCHOLA / D4</span><span id="section-name"></span></div>
+    <div class="slide-navigation"><button id="previous" type="button" aria-label="Previous slide" title="Previous slide (Left arrow)">&#8592;</button><output id="slide-count" aria-live="polite" aria-atomic="true"></output><button id="next" type="button" aria-label="Next slide" title="Next slide (Right arrow)">&#8594;</button></div>
+    <div class="controls-right"><button id="overview-button" type="button" title="Slide overview (O)">Overview</button><button id="notes-button" type="button" title="Speaker notes (N)" aria-pressed="false" aria-controls="notes-panel">Notes</button><button id="fullscreen" type="button" title="Fullscreen (F)">Fullscreen</button><button id="help-button" type="button" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">?</button></div>
+    <div class="progress-track" aria-hidden="true"><div id="progress"></div></div>
+  </footer>
+
+  <aside id="notes-panel" class="notes-panel" aria-labelledby="notes-heading" hidden><div class="panel-header"><h2 id="notes-heading">Speaker notes</h2><button id="close-notes" type="button" aria-label="Close speaker notes">Close</button></div><p id="notes-time"></p><p id="notes-text"></p><p class="notes-warning">Notes appear in this browser window and are visible if you share it.</p></aside>
+  <dialog id="overview-dialog" aria-labelledby="overview-heading"><div class="panel-header"><div><p class="dialog-kicker">SCHOLA / D4</p><h2 id="overview-heading">Slide overview</h2></div><button type="button" data-close-dialog>Close</button></div><nav id="slide-list" aria-label="Jump to slide"></nav></dialog>
+  <dialog id="help-dialog" aria-labelledby="help-heading"><div class="panel-header"><h2 id="help-heading">Keyboard shortcuts</h2><button type="button" data-close-dialog>Close</button></div><dl class="shortcuts"><dt>Right / Down / Space / Page Down</dt><dd>Next slide</dd><dt>Left / Up / Shift + Space / Page Up</dt><dd>Previous slide</dd><dt>Home / End</dt><dd>First / last slide</dd><dt>O</dt><dd>Slide overview</dd><dt>N</dt><dd>Toggle speaker notes</dd><dt>F</dt><dd>Toggle fullscreen</dd><dt>?</dt><dd>Show shortcuts</dd><dt>Escape</dt><dd>Close notes or dialog</dd></dl><p>Print from your browser to export all slides as a PDF.</p></dialog>
+  <p id="status" class="sr-only" role="status"></p>
+  <noscript><p class="no-script">JavaScript is off. All slides are shown below in order. Enable it for slideshow controls.</p></noscript>
+</body>
+</html>

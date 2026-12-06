@@ -10,7 +10,7 @@
  * @brief Test-only shared policy. Each registered head returns a fixed discrete action.
  *
  * Does not load ONNX or call NNE. ForcedActionCount and bThinkSucceeds let tests
- * exercise stepper failure paths.
+ * exercise stepper failure paths. OnThink lets a test call the stepper while Step() runs.
  */
 UCLASS()
 class UMockSharedPolicy : public UObject, public ISharedPolicy
@@ -26,6 +26,7 @@ public:
 	int32 ThinkCalls = 0;
 	int32 ForcedActionCount = INDEX_NONE;
 	bool bThinkSucceeds = true;
+	TFunction<void()> OnThink;
 
 	void RegisterHead(FName Head, int32 ActionIndex)
 	{
@@ -49,6 +50,10 @@ public:
 		++ThinkCalls;
 		LastObservations = Observations;
 		LastHeads = Heads;
+		if (OnThink)
+		{
+			OnThink();
+		}
 
 		if (!bThinkSucceeds)
 		{
