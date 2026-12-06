@@ -1,16 +1,25 @@
 # Lyra + Schola integration (macOS, Unreal Engine 5.8.4)
 
-How to build Epic's Lyra Starter Game together with this Schola checkout on Apple Silicon, and how a teammate reproduces the same setup on their own Mac. It builds on [macOS-Setup.md](macOS-Setup.md), which covers the gRPC dependencies and the general macOS toolchain.
+Build Epic's Lyra Starter Game with Schola on Apple Silicon, then follow the
+[Lyra demo guide](../Tools/Lyra/DemoContent/README.md) to run Shared Policy inference. For the general
+macOS toolchain and gRPC dependencies, see [macOS setup](macOS-Setup.md).
 
 ## Status
 
-- The `LyraEditor` target built on macOS arm64 with Unreal Engine 5.8.4 after two changes: the Schola UObject pointer fixes in PR #56, and three compatibility fixes in Lyra's `CommonUser` plugin. The `CommonUser` fixes are captured in `Tools/Lyra/patches/commonuser-ue58-mac.patch`.
-- `Tools/Lyra/setup_mac.sh` and `Tools/Lyra/build_mac.sh` automate the preparation and the build command. They were exercised against stand-in engine and project directories, never against a clean machine. **A build from a clean machine using these scripts has not been run.** The first teammate to do so should report the result.
-- The patch was generated from the locally modified Lyra files. Epic's pristine 5.8.4 sources were not available when it was written, so the unpatched side was reconstructed by reversing the three fixes, and the reconstructed lines were checked against Epic's published Lyra 5.5.4 sources, where they are byte-identical. If the patch does not apply to your pristine 5.8.4 Lyra, `setup_mac.sh` stops without changing anything; see [Troubleshooting](#troubleshooting).
+- `LyraEditor` built successfully on macOS ARM64 with Unreal Engine 5.8.4. The build used the
+  merged Schola pointer fixes and the local Lyra `CommonUser` compatibility changes below. The
+  completed [Shared Policy integration (PR #92)](https://github.com/csc301-2026-f/9-AMD-Advanced-NPCs/pull/92)
+  also built successfully using `Tools/Lyra/build_mac.sh` on that existing setup.
+- The [gameplay demo](../Tools/Lyra/DemoContent/README.md#manual-pie-verification) was manually verified
+  in Standalone PIE. The later controller focus cleanup passed automation but has not been re-verified in PIE.
+- The setup script was exercised against stand-in engine and project directories, and the build
+  script verified the existing local setup before building. **An independent end-to-end setup and
+  build from a clean machine has not been verified.**
 
-## PR #56 must be in your Schola checkout
+## Schola compatibility fixes
 
-PR #56 ("Fix UObject pointer compatibility for Lyra UE 5.8") changes the `Connector` member in two Schola headers from a raw `UObject` pointer to `TObjectPtr`:
+[PR #56](https://github.com/csc301-2026-f/9-AMD-Advanced-NPCs/pull/56) changes the `Connector` member in
+two Schola headers from a raw `UObject` pointer to `TObjectPtr`:
 
 - `Source/ScholaTraining/Public/TrainingUtils/GymConnectorManager.h`
 - `Source/ScholaImitation/Public/ImitationUtils/ImitationConnectorManager.h`
@@ -21,7 +30,9 @@ The Lyra build needs this change. PR #56 is merged into `main` (merge commit `27
 
 ## What the CommonUser patch changes
 
-`Tools/Lyra/patches/commonuser-ue58-mac.patch` is a unified diff, applied from the Lyra project root with `-p1`. It contains only these changes to Lyra's `Plugins/CommonUser/Source/CommonUser/Private`:
+[`Tools/Lyra/patches/commonuser-ue58-mac.patch`](../Tools/Lyra/patches/commonuser-ue58-mac.patch) is
+a unified diff applied from the Lyra project root with `-p1`. It contains only these changes to
+Lyra's `Plugins/CommonUser/Source/CommonUser/Private`:
 
 | File | Change |
 | --- | --- |
@@ -29,16 +40,25 @@ The Lyra build needs this change. PR #56 is merged into `main` (merge commit `27
 | `CommonSessionSubsystem.cpp` | In `HandleQuickPlaySearchFinished`, replace the loop that returns on its first iteration with `JoinSession(..., SearchSettings->SearchRequest->Results[0])`. The existing `ResultCount > 0` guard stays. |
 | `CommonSessionSubsystem.cpp` | In `OnFindSessionsComplete`, remove the unreachable `if (0)` fake-session test block. |
 
-Clang rejects this unreachable code when Lyra is built against UE 5.8 on macOS. Lyra's source is not copied into this repository; only the diff is.
+Clang rejects this unreachable code when Lyra is built against UE 5.8 on macOS. The patch was generated
+from the locally modified Lyra files. Epic's pristine 5.8.4 sources were not available when it was
+written, so the unpatched side was reconstructed by reversing the three fixes. The reconstructed
+lines are byte-identical to Epic's published Lyra 5.5.4 sources. If your copy does not match the patch,
+setup stops before making changes; see [Troubleshooting](#troubleshooting).
 
 ## Requirements
 
 - An Apple Silicon Mac and a native arm64 shell. A shell running under Rosetta is rejected.
-- Unreal Engine 5.8.4. `--ue-root` (or `UE_ENGINE_ROOT`) is the directory that contains `Engine/Build`.
-- Lyra Starter Game for 5.8, as a normal project directory containing `LyraStarterGame.uproject`. It must live outside this repository, otherwise `Plugins/Schola` would link back into itself.
+- Unreal Engine 5.8.4 from Epic, the verified version. Setup rejects other major/minor versions and
+  warns about other 5.8 patch versions. `--ue-root` (or `UE_ENGINE_ROOT`) is the directory containing `Engine/Build`.
+- **Lyra Starter Game** for UE 5.8 from Epic. Use the Epic Games Launcher and Fab library to obtain the
+  sample and create a project containing `LyraStarterGame.uproject`. Keep it outside this repository
+  so `Plugins/Schola` cannot recurse into it. This checkout provides the integration code, compatibility
+  patch and four project-created demo assets, not Epic's original Lyra source or content.
 - Xcode with the command-line tools and the Metal toolchain (`xcodebuild -downloadComponent MetalToolchain`).
 - Git, CMake, and Ninja or Make for the one-time gRPC build, as in [macOS-Setup.md](macOS-Setup.md#requirements).
-- A Schola checkout that contains PR #56. Any checkout of `main` does.
+- A Schola source checkout containing the merged pointer fixes and Shared Policy integration. Use
+  the repository checkout, not the plugin ZIP, for these scripts and demo assets.
 
 The scripts take paths from flags or environment variables. Nothing is hardcoded:
 
@@ -54,14 +74,11 @@ A flag always wins over the matching variable.
 From the root of this repository:
 
 ```bash
-# 1. gRPC and protobuf for macOS (once per checkout; skip if Source/ThirdParty/gRPC/Mac exists)
-Resources/Build/mac_dependencies.sh
+# 1. Preview the setup, including a gRPC build if needed. Nothing is changed.
+Tools/Lyra/setup_mac.sh --check-only --build-deps
 
-# 2. Preview what setup would do. Nothing is changed.
-Tools/Lyra/setup_mac.sh --check-only
-
-# 3. Run the setup
-Tools/Lyra/setup_mac.sh
+# 2. Prepare Lyra and build gRPC/protobuf if the archives are missing or unusable.
+Tools/Lyra/setup_mac.sh --build-deps
 ```
 
 Setup first runs every check and changes nothing if any of them fails. Then it:
@@ -69,7 +86,10 @@ Setup first runs every check and changes nothing if any of them fails. Then it:
 1. Creates `<Lyra>/Plugins/Schola` as a symlink to this checkout, if that path does not exist.
 2. Applies the `CommonUser` patch to the files that are not patched yet.
 
-It does not rebuild gRPC when usable archives are present. The check requires headers, the core gRPC and protobuf archives, arm64 code, and a macOS 14.0 deployment target, which is what `mac_dependencies.sh` produces. To let setup run the dependency script when the archives are missing or unusable, pass `--build-deps`.
+Setup does not rebuild gRPC when usable archives are present. The check requires headers and the core
+gRPC and protobuf archives for ARM64 and macOS 14.0. With `--build-deps`, setup runs
+[`Resources/Build/mac_dependencies.sh`](../Resources/Build/mac_dependencies.sh) if needed. Without
+`--build-deps`, missing or unusable archives are an error.
 
 ### Safety behavior
 
@@ -125,21 +145,17 @@ Cheap checks, in order of cost:
 3. The full build finishes with `Result: Succeeded`.
 4. The editor starts, Schola appears in Edit > Plugins, and the log shows the Schola modules loading without errors.
 
-Only step 3 and step 4 prove the integration works. Steps 1 and 2 only prove the preparation is consistent.
+Steps 1–2 check preparation, and steps 3–4 check that the editor builds and loads Schola. To validate
+gameplay and inference, follow the [Lyra demo guide](../Tools/Lyra/DemoContent/README.md).
 
 To check a patch result by hand, compare the files with the expectations in the table above: no `break;` after the `return` statements in `SessionStateToBackendKey`, a single `JoinSession(... Results[0])` call in `HandleQuickPlaySearchFinished`, and no `if (0)` in `CommonSessionSubsystem.cpp`.
 
 ## Reproduce on your own machine
 
-1. Install Unreal Engine 5.8.4, Xcode, the Metal toolchain, and the tools in [Requirements](#requirements).
-2. Clone this repository and check out `main`, or a branch that is up to date with it, so that the checkout contains PR #56.
-3. Get Lyra Starter Game for UE 5.8 from Epic and place it anywhere outside the repository.
-4. Set `LYRA_PROJECT_DIR` and `UE_ENGINE_ROOT`.
-5. Run `Tools/Lyra/setup_mac.sh --check-only`, fix anything it reports, then run `Tools/Lyra/setup_mac.sh --build-deps`. `--build-deps` runs `Resources/Build/mac_dependencies.sh` only if the archives are missing.
-6. Run `Tools/Lyra/build_mac.sh`.
-7. To run the StateTree and Shared Policy NPC demo, follow [Lyra StateTree NPC Demo](../Tools/Lyra/DemoContent/README.md).
-
-Repeat steps 5 and 6 after pulling Schola changes. Setup is safe to re-run. If your Lyra copy differs from Epic's pristine 5.8.4 sources, say so when reporting a failed patch.
+Start with [Requirements](#requirements) and set `LYRA_PROJECT_DIR` and `UE_ENGINE_ROOT`. Follow
+[Install](#install), [Build](#build), and [Validate](#validate) in order, then run the
+[demo](../Tools/Lyra/DemoContent/README.md). Repeat install and build after pulling Schola changes.
+Setup is safe to re-run. Include the Lyra version and any local `CommonUser` edits when reporting a failed patch.
 
 ## Troubleshooting
 
