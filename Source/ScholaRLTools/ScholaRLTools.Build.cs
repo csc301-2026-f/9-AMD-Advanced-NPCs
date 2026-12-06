@@ -21,7 +21,7 @@ public class ScholaRLTools : ModuleRules
         bUseRTTI = false;
         CppStandard = CppStandardVersion.Cpp20;
         FPSemantics = FPSemanticsMode.Precise;
-        PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "Schola", "ScholaInferenceUtils" });
+        PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "Schola", "ScholaInferenceUtils", "ScholaTraining" });
         PrivateDependencyModuleNames.Add("RLTools");
         PrivateDependencyModuleNames.Add("Json");
         string RevisionFile = Path.GetFullPath(Path.Combine(ModuleDirectory, "../ThirdParty/RLTools/REVISION"));

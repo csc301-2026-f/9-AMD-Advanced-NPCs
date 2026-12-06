@@ -14,12 +14,19 @@ compiled by the generator commandlet; `Init` fails if no matching profile exists
 _Avoid_: shape, configuration (alone, without "profile")
 
 **Driving loop**:
-Experiment-scoped glue code that calls `RequestDecision` → `TryGetDecision` →
-apply → `SubmitExperience` each tick against `URLToolsNPCPolicy`. Written
-per-experiment because no reusable Schola stepper for this route exists yet
-(`UAdaptiveStepper`/`IAdaptiveAgent` are unbuilt, separate team work). Not a
-candidate for generalization during this migration.
-_Avoid_: stepper, coordinator (those name the future reusable thing, not this)
+The per-tick glue that runs observe → decide → act → learn against an adaptive
+policy (`RequestDecision` → `TryGetDecision` → apply → `SubmitExperience`). The
+Chase demo hand-writes one. The reusable form is `UAdaptiveStepper`, which drives
+any agent that implements `IAgent` and `IAdaptiveAgent`.
+_Avoid_: "coordinator"
+
+**Gym connector**:
+The Schola component that sits between a training environment (one that
+reports per-agent observations, rewards and terminated/truncated) and whatever
+trains it. `UExternalGymConnector` sends steps over gRPC to Python (the SB3
+backend). A connector that trains in-engine instead is the RLtools backend's
+counterpart.
+_Avoid_: "gRPC connection" as a synonym (gRPC is just one connector's transport)
 
 **Frozen**:
 In the plugin, a `SubmitExperience` rejection reason returned when
@@ -30,6 +37,14 @@ effects in one flag — that combined behavior does not exist in the plugin and
 must be reproduced by setting `SetLearningEnabled(false)` and
 `SetInferenceMode(Deterministic)` together.)
 _Avoid_: using "frozen" to mean deterministic inference alone
+
+**Backend**:
+Where training happens for a benchmark run. **RLtools backend**: the learner
+runs inside the Unreal process through `URLToolsNPCPolicy`. **SB3 backend**:
+Unreal sends steps over gRPC to a Python gym environment, and Stable-Baselines3
+trains there. A benchmark compares the two on the same game with matched work
+per step.
+_Avoid_: "mode", "connection" (the gRPC link is only one part of the SB3 backend)
 
 **Chase task**:
 The pursuit scenario (chaser NPC vs. a scripted runner) used to exercise the

@@ -1,0 +1,122 @@
+// Copyright (c) 2026 Advanced Micro Devices, Inc. All Rights Reserved.
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GymConnectors/AbstractGymConnector.h"
+#include "Policies/AdaptiveLearningTypes.h"
+#include "RLToolsPolicyTypes.h"
+#include "RLToolsGymConnector.generated.h"
+
+class URLToolsNPCPolicy;
+class FRLToolsSpaceTranslator;
+
+/**
+ * A gym connector that trains in-engine with RLtools instead of sending steps to Python.
+ *
+ * It drives the same Schola gym environments as the gRPC connector (their Step, Reset, rewards and
+ * episode ends are unchanged), so the RLtools and SB3 backends train identical game code.
+ *
+ * Lockstep: the environments are stepped only when every running agent has an action. Agents of
+ * the same role (the same profile) across all environments share one learner via SharedGroup.
+ *
+ * Command-line overrides (all optional):
+ *   -RLToolsProfile=<name>           profile for every agent (or Agent=Profile pairs, comma separated)
+ *   -RLToolsSeed=<n>                 learner and random-baseline seed
+ *   -RLToolsRandom                   random actions, no learning (the no-learning baseline)
+ *   -RLToolsGradientSteps=<n>        gradient updates per training round (off-policy)
+ *   -RLToolsTrainFrequency=<n>       env steps per training round (off-policy)
+ *   -BenchmarkCsv=<path>             write one CSV row per finished episode
+ *   -BenchmarkMaxSteps=<n>           request engine exit after this many env steps
+ */
+UCLASS(Blueprintable, EditInlineNew, DefaultToInstanced)
+class SCHOLARLTOOLS_API URLToolsGymConnector : public UAbstractGymConnector
+{
+    GENERATED_BODY()
+
+public:
+    URLToolsGymConnector();
+    virtual ~URLToolsGymConnector();
+
+    /** Profile used for agents with no entry in ProfileByAgent. */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Schola|RLtools")
+    FString DefaultProfile;
+
+    /** Agent id (as reported by the environment) -> profile name. Tag: one profile per role. */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Schola|RLtools")
+    TMap<FString, FString> ProfileByAgent;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Schola|RLtools")
+    FRLToolsRuntimeSettings Settings;
+
+    /** Ignore the learner and act uniformly at random: the no-learning baseline. */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Schola|RLtools")
+    bool bRandomActions = false;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Schola|RLtools|Benchmark")
+    FString CsvPath;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Schola|RLtools|Benchmark", meta = (ClampMin = "0"))
+    int64 MaxEnvSteps = 0;
+
+    UFUNCTION(BlueprintPure, Category = "Schola|RLtools|Benchmark")
+    int64 GetEnvSteps() const { return EnvSteps; }
+
+    UFUNCTION(BlueprintPure, Category = "Schola|RLtools|Benchmark")
+    int64 GetEpisodes() const { return Episodes; }
+
+    /** Frames the environments were held because a learner was not ready. */
+    UFUNCTION(BlueprintPure, Category = "Schola|RLtools|Benchmark")
+    int64 GetWaitingFrames() const { return WaitingFrames; }
+
+    UFUNCTION(BlueprintPure, Category = "Schola|RLtools")
+    FString GetLastError() const { return LastError; }
+
+    // UAbstractGymConnector
+    virtual void Init(const FTrainingDefinition& AgentDefinitions) override;
+    virtual bool CheckForStart() override;
+    virtual FTrainingStateUpdate* ResolveEnvironmentStateUpdate() override;
+    virtual void SubmitState(const FTrainingState& InTrainingState) override;
+    virtual void SubmitStateWithInitialState(const FTrainingState& InTrainingState, const FInitialState& InInitialAgentStates) override;
+    virtual void SubmitInitialState(const FInitialState& InInitialAgentStates) override;
+    virtual EAutoResetType GetAutoResetType() override { return EAutoResetType::SameStep; }
+    virtual void BeginDestroy() override;
+
+private:
+    struct FAgentSlot
+    {
+        int32 EnvId = 0;
+        FString AgentId;
+        FString Profile;
+        TSharedPtr<FRLToolsSpaceTranslator> Translator;
+        TObjectPtr<URLToolsNPCPolicy> Policy;
+        bool bRunning = false;          // has an observation and is not done
+        int64 PendingTicket = INDEX_NONE;
+        TInstancedStruct<FPoint> PendingObservation; // flat
+        bool bHasApplied = false;
+        FAdaptiveDecision Applied;      // flat action, ids
+        TInstancedStruct<FPoint> AppliedObservation; // flat
+        TInstancedStruct<FPoint> SourceAction;       // action in the environment's own space
+        double EpisodeReturn = 0.0;
+        int32 EpisodeLength = 0;
+    };
+
+    void ApplyCommandLine();
+    FString ProfileFor(const FString& AgentId) const;
+    FAgentSlot* FindSlot(int32 EnvId, const FString& AgentId);
+    bool BeginDecision(FAgentSlot& Slot, const TInstancedStruct<FPoint>& SourceObservation);
+    bool PollDecision(FAgentSlot& Slot);
+    void CloseInterval(FAgentSlot& Slot, const FAgentState& State);
+    void RecordEpisode(const FAgentSlot& Slot, bool bTerminated, bool bTruncated);
+    void Fail(const FString& Error);
+
+    TArray<FAgentSlot> Slots;
+    FTrainingStateUpdate Update;
+    bool bResetRequested = false;
+    FRandomStream Random;
+    double StartSeconds = 0.0;
+    int64 EnvSteps = 0;
+    int64 Episodes = 0;
+    int64 WaitingFrames = 0;
+    TUniquePtr<FArchive> Csv;
+    FString LastError;
+};
