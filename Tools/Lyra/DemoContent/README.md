@@ -1,6 +1,8 @@
 # Lyra StateTree NPC Demo
 
-This demo adds a StateTree to Lyra's bots. Optionally, a Schola shared policy then moves the bots with Architecture C inference. While the shared policy controls a bot, the bot's original Behavior Tree is stopped. It is restarted when the policy releases the bot.
+This demo adds a StateTree to Lyra's bots. Start the Shared Policy manager to move the bots with
+Architecture C inference. While the manager controls a bot, its original Behavior Tree is temporarily
+stopped; StateTree continues to select its requested head.
 
 ## What's Included
 
@@ -10,18 +12,27 @@ The four demo assets are in this repository under `Tools/Lyra/DemoContent/Plugin
 - `ST_AMD_LyraBot`: Patrol and Chase states, with On Tick transitions that follow `bShouldChase` in both directions.
 - `STT_AMD_LogPatrol` and `STT_AMD_LogChase`: Blueprint tasks that run when their state is entered. Each sets `DesiredPolicyHead`, to `expert_0` for Patrol and `expert_1` for Chase, and logs the entry.
 
-The shared policy code is not in these assets. It is in Schola's `ScholaNNE` module, in the `SharedPolicyNPC` folders, and `Tools/Lyra/generate_shared_policy_npc_models.py` generates its models.
+The [manager](../../../Source/ScholaNNE/Private/SharedPolicyNPC/SharedPolicyNPCManager.cpp) and
+[pawn adapter](../../../Source/ScholaNNE/Private/SharedPolicyNPC/SharedPolicyPawnAgent.cpp) live in
+`ScholaNNE`, outside these assets. See the [developer guide](../../../DEVELOPMENT.md#extending-shared-policy)
+for extension and [model regeneration](../../../DEVELOPMENT.md#lyra-model-contract-and-regeneration).
 
 ## Setup
 
 1. Build Lyra with Schola as described in [Lyra Integration](../../../Docs/Lyra-Integration.md).
-2. Copy the four .uasset files (BP_AMD_LyraBot, ST_AMD_LyraBot, STT_AMD_LogPatrol, and STT_AMD_LogChase) from `Tools/Lyra/DemoContent/Plugins/GameFeatures/ShooterCore/Content/Game/AMD/` in this repository to `LyraStarterGame/Plugins/GameFeatures/ShooterCore/Content/Game/AMD/` in your Lyra project. Create the AMD folder if needed.
-3. Open `HeroData_ShooterGame` in ShooterCore.
-4. Temporarily change its Pawn Class to `BP_AMD_LyraBot`.
-5. Open `L_ShooterGym` and press Play.
-6. Check the Output Log for `BP_AMD_LyraBot`.
+2. With Lyra Editor closed, copy `BP_AMD_LyraBot.uasset`, `ST_AMD_LyraBot.uasset`,
+   `STT_AMD_LogPatrol.uasset`, and `STT_AMD_LogChase.uasset` from
+   [`Tools/Lyra/DemoContent/Plugins/GameFeatures/ShooterCore/Content/Game/AMD/`](Plugins/GameFeatures/ShooterCore/Content/Game/AMD/)
+   into `<Lyra project>/Plugins/GameFeatures/ShooterCore/Content/Game/AMD/`. Create `AMD` if needed.
+3. Open Lyra. In the Content Browser, enable **Show Plugin Content** in **Settings** and search
+   ShooterCore content for `HeroData_ShooterGame`. Open the asset and note the current **Pawn Class**.
+   Temporarily set it to `BP_AMD_LyraBot` and save.
+4. In **Edit > Plugins**, confirm that `NNERuntimeORT` is enabled. Restart the editor if prompted.
+5. Open `L_ShooterGym`. In the Play menu select **Net Mode > Play Standalone**, then start PIE.
+   Check the Output Log for `BP_AMD_LyraBot` and the StateTree entries below.
 
-Restore the original Pawn Class after testing, since this change affects both players and bots.
+After testing, stop the manager and exit PIE. Restore the recorded Pawn Class in `HeroData_ShooterGame`
+and save it again; the temporary change affects both players and bots.
 
 ## StateTree Verification
 
@@ -41,15 +52,31 @@ Tested in `L_ShooterGym` on macOS ARM64 with Unreal Engine 5.8.4:
 - Observation `obs`, float[batch, 4]: `[PatrolX, PatrolY, ChaseX, ChaseY]`. Each pair is the 2D world offset from the bot to a target, divided by 100 cm and clamped to length 1. The patrol target alternates between the bot's location when the manager registered it and a point 600 cm ahead along its facing at that moment. The chase target is player 0's pawn.
 - Action `action`, float[batch, 2]: `[MoveX, MoveY]` in world space, clamped to [-1, 1]. It is applied every frame with `AddMovementInput`, and the bot turns to face its movement direction.
 - `SelectPatrol` returns the patrol pair and `SelectChase` returns the chase pair.
-- While the manager controls a bot, the bot's original Behavior Tree is stopped so that only the policy moves the bot. StateTree keeps running. The manager releases a bot on Stop or when the bot leaves the roster: it clears the focus it set on the controller and restarts the Behavior Tree if the same controller still possesses the bot. Lyra's bot controller restarts its own Behavior Tree when it possesses a respawned pawn, and the manager stops it again when it registers that pawn.
+- On Stop or roster removal, the adapter releases movement and clears the controller's Gameplay focus
+  only if it still matches the focal point the adapter set. It restarts the tree it stopped only if
+  that tree still belongs to the pawn's current controller. A respawned pawn gets its tree through
+  Lyra's normal possession flow; the manager stops that tree again when it takes control.
 
 To run it:
 
-1. Complete the setup above, so that `HeroData_ShooterGame` uses `BP_AMD_LyraBot`.
-2. Open `L_ShooterGym` and press Play in the default Standalone net mode.
-3. Press the backtick key (`` ` ``) to open the console, then run `Schola.SharedPolicyNPC.Start`.
-4. Filter the Output Log by `LogScholaSharedPolicyNPC`.
-5. Run `Schola.SharedPolicyNPC.Stop` to give the bots back to their Behavior Trees.
+1. In the running Standalone PIE session, press the backtick key (`` ` ``) to open the console.
+   Run `Schola.SharedPolicyNPC.Start`.
+2. Filter the Output Log by `LogScholaSharedPolicyNPC`. Look for `Runtime=NNERuntimeORTCpu` and
+   `PolicyInit=Success`, followed by `Stepper Init` with `Result=Success` and a nonzero agent count.
+   The step lines report head counts, `ModelCalls`, and `ActionsApplied`.
+3. Run `Schola.SharedPolicyNPC.Stop` and look for `Stopped | Released … NPCs.`
+
+### Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| Start command unavailable | Confirm the rebuilt Schola plugin is enabled and `ScholaNNE` loaded. Run the command from a live PIE game console; a call without a game world is rejected. |
+| No eligible NPCs registered | `Stepper \| No eligible AI NPCs yet; waiting.` means no valid non-player pawn with an AI controller and a `DesiredPolicyHead` **Name** property was found. Wait for bots to spawn, then check the Pawn Class and possession. |
+| Policy initialization failed | Check `LogScholaSharedPolicyNPC` and `LogScholaNNE` for configuration, model, or runtime errors. The manager disables ticking on initialization failure; fix the cause, then use Stop before retrying Start. |
+| NPCs do not switch heads | Check for `AMD ENTER PATROL`/`AMD ENTER CHASE` per bot. The tasks must set `DesiredPolicyHead` to `expert_0` or `expert_1`; an unrecognized name falls back to Patrol. |
+| NPCs do not move | Check the roster, `Stepper Init`, and `ActionsApplied`. A bot that receives no action has no cached movement for that decision; a zero offset can also mean it is at its target or has no chase target. |
+| Bots use the wrong Pawn Class | In ShooterCore, check the saved `HeroData_ShooterGame` asset is set to `BP_AMD_LyraBot`, then restart the PIE session. The manager skips the player even though it uses the same class. |
+| Required NNE runtime unavailable | Enable `NNERuntimeORT` in **Edit > Plugins**, restart if prompted, and check that initialization reports `NNERuntimeORTCpu`. |
 
 ### Manual PIE Verification
 
@@ -81,7 +108,11 @@ Excerpt from the log of the session with the respawns and the Stop:
     ...
     Stopped | Released 3 NPCs.
 
-The release-time focus cleanup was added after this session. It is covered by the `Schola.Inference.SharedPolicy.NPC` automation tests, which run in the `BackgroundNPCs` example project.
+The latest controller focus cleanup passed the local `Schola.Inference.SharedPolicy.NPC` automation
+tests in [BackgroundNPCs](../../../DEVELOPMENT.md#shared-policy-unreal-automation-on-macos) but has
+not been re-verified in PIE. For that regression check, repeat a bot death/respawn while the manager
+owns movement, then Stop with live bots. Confirm replacement bots move and released bots resume
+their normal Behavior Trees without retaining the shared policy's steering focus.
 
 ### Limitations
 
@@ -94,9 +125,3 @@ The release-time focus cleanup was added after this session. It is covered by th
 - Managed bots do not shoot, because their Behavior Trees are stopped.
 - Packaged builds have not been verified. The manager has only run in editor sessions: automation tests, a headless `-game` session, and PIE.
 - No latency or memory measurements were taken, and this demo makes no claim of a latency or memory improvement.
-- Inference needs the `NNERuntimeORT` plugin. Lyra gets it because the engine's `NNEDenoiser` plugin, enabled by default, depends on it. If the log shows `PolicyInit=Failed`, enable `NNERuntimeORT` under Edit > Plugins.
-
-## Next Steps
-
-- Replace the deterministic models with trained policies.
-- Test the manager in a packaged build.

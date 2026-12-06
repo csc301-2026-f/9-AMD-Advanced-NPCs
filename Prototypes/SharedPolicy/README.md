@@ -7,6 +7,22 @@ This directory contains two related pieces of work:
 
 Both use the same Python environment defined at this directory's top level.
 
+## Where this fits
+
+- **Python proof of concept (`legacy/`):** a deterministic model with a shared backbone and two
+  outputs demonstrates ONNX batching and routing outside Unreal.
+- **[Architecture experiments A–E](benchmarks/README.md):** compare model layouts and routing
+  against a correctness oracle; the Unreal C/D benchmark matrix is a separate experiment.
+- **[Reusable Unreal Shared Policy](../../DEVELOPMENT.md#extending-shared-policy):** Schola's
+  `ISharedPolicy`, `USharedPolicyStepper`, and NNE implementations support per-NPC head bindings and
+  individual action routing.
+- **[Lyra gameplay integration](../../Tools/Lyra/DemoContent/README.md):** the completed demo uses
+  Architecture C (a separate ONNX model per head), not the legacy model's shared backbone.
+  See the [Lyra setup guide](../../Docs/Lyra-Integration.md) to build the host.
+
+The Python tests cover the prototype and benchmark tooling. They do not validate the Lyra demo or
+replace [local Unreal automation](../../DEVELOPMENT.md#shared-policy-unreal-automation-on-macos).
+
 ## Directory layout
 
 ```text
@@ -93,8 +109,8 @@ Limit: this does not prove Unreal NNE RunSync integration.
 - Production performance, heterogeneous action shapes, or the final ownership
   of head-selection metadata.
 
-Production Unreal integration requires a supported Unreal installation, a host
-`.uproject`, and a separate test showing one real NNE `RunSync` call for a batch.
+The prototype alone does not establish NNE behavior. The Unreal implementation has its own test
+host and verifies both the single-model call in Architecture A and per-active-head calls in C.
 
 ## Source map
 

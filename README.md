@@ -7,7 +7,7 @@ decision at a time.
 
 Game developers asked for NPCs that this model does not cover well. Some NPCs should keep learning from
 the player after the game ships. Some crowds have thousands of agents that cannot each run a model on the
-game thread. Some NPC teams should share one network across specialized roles. Some NPCs should decide
+game thread. Some NPC teams need one decision system that supports different roles. Some NPCs should decide
 only when a game event happens. This fork adds those NPC types to Schola as reusable C++/Blueprint
 modules, with examples, tests and measurements.
 
@@ -15,16 +15,16 @@ modules, with examples, tests and measurements.
 | --- | --- |
 | Python training over gRPC (SB3, RLlib), ONNX export | **Adaptive NPCs:** in-game SAC/TD3/PPO learning in C++ (RLtools), no Python |
 | `IAgent`, `IPolicy`, `IStepper`; synchronous `Think` per agent | **Background NPCs:** batched, non-blocking inference for Actors and Mass entities |
-| NNE inference of one ONNX policy (`UNNEPolicy`) | **Shared Policy NPCs:** one network, role-specific output heads, NNE benchmarks |
+| NNE inference of one ONNX policy (`UNNEPolicy`) | **Shared Policy NPCs:** batched decisions for NPCs with different policy heads, demonstrated in Lyra |
 | Spaces, points, sensors, StateTree helpers | **Event NPCs:** inference triggered by gameplay events (in progress) |
 
 ## Contents
 
 - [Features and status](#features-and-status)
-- [Core workflows](#core-workflows)
-- [Architecture](#architecture)
-- [Install and access](#install-and-access)
+- [Install and access](#install-and-access) · [GitHub releases](https://github.com/csc301-2026-f/9-AMD-Advanced-NPCs/releases)
   - [Docker devcontainer](#docker-devcontainer)
+- [Core workflows](#core-workflows): [Adaptive](#adaptive-npc-learn-from-the-player-during-play) · [Background](#background-npcs-batch-inference-across-many-agents) · [Shared Policy](#shared-policy-npcs)
+- [Architecture](#architecture)
 - [Testing and CI](#testing-and-ci)
 - [Non-functional requirements](#non-functional-requirements)
 - [Known limitations](#known-limitations)
@@ -37,7 +37,7 @@ modules, with examples, tests and measurements.
 | --- | --- | --- | --- |
 | Adaptive NPCs | `URLToolsNPCPolicy` learns during play with SAC, TD3 or PPO; `UAdaptiveStepper` runs the observe–act–learn loop; configuration assets for custom shapes; checkpoints; snapshots | `Source/ScholaRLTools`, `Source/ScholaInferenceUtils` | UE 5.8.4 / Windows (policy and world service); macOS and Linux (native learner) |
 | Background NPCs | A bounded batching scheduler that runs ONNX policies on worker threads for many Actors (`UBackgroundStepper`) or Mass entities (`ScholaMass`) | `Source/ScholaInferenceUtils/.../Inference`, `Source/ScholaMass`, `Source/ScholaNNE` | UE 5.8.3 / Linux |
-| Shared Policy NPCs | One batched call for several NPCs, routed to each NPC's role head; five ONNX architectures (A–E) benchmarked for correctness and latency | `Source/ScholaNNE/.../NNESharedPolicy*`, `SharedPolicyStepper`, `Prototypes/SharedPolicy` | UE 5.8.4 / macOS; Python 3.12 |
+| Shared Policy NPCs | NPCs can switch policy heads at runtime and receive individual actions. Lyra uses Architecture C: one batched model call per active head | [Shared Policy workflow](#shared-policy-npcs) | Lyra Standalone PIE and local Unreal automation on UE 5.8.4 / macOS ARM64 |
 | Event NPCs | `UEventStepper`: inference only when gameplay triggers it | Branch `feature/event` (not merged) | Blueprint prototype |
 
 ## Core workflows
@@ -96,6 +96,9 @@ To use another shape, create an RLtools Configuration Asset, set its Schola defi
 **Supported scope:** CPU feedforward SAC/TD3/PPO, Box observations and bounded continuous Box actions. The headless checks establish learning operations and integration, not rendering or useful gameplay adaptation. Automatic task collection, performance evaluation at realistic NPC counts and separate-project packaging remain follow-up work. In-memory inference snapshots and opt-in file checkpoints (policy export, training state, full resume) are implemented; see the [checkpoint guide](Docs/Sphinx/guides/native_rltools_checkpoints.rst).
 
 ## Access the D2 product
+
+This section records the D2 submission. For current installation and demo instructions, see
+[Install and access](#install-and-access) and [Core workflows](#core-workflows).
 
 | Item | Location |
 | --- | --- |
@@ -165,29 +168,45 @@ CAMPUS_EDITOR=1 Scripts/run.sh -Demo=Scale -Students=1600
 See the [CampusCrowd guide](Examples/CampusCrowd/README.md) for the turn model, headless benchmarks,
 and controls, or watch the [D4 CampusCrowd recordings](deliverables/D4/index.html#demo-background).
 
-### Shared Policy NPCs: one network, role-specific heads
+### Shared Policy NPCs
 
-**User story:** as a machine learning engineer, I want NPC policies with a shared backbone and specialized
-output heads, so that I produce multiple specialized decisions with less computation than running each
-policy independently.
+NPCs with different roles can use one decision system without receiving the same action. A *head* is
+the named policy an NPC requests for its current behavior.
 
-1. Export a model with a shared layer and named role heads (the reference model has Combat and Support).
-2. Bind each NPC to a head with the shared-policy configuration types, and use `USharedPolicyStepper`,
-   which collects observations, makes one `ISharedPolicy` batch call, and routes each action back to its NPC.
-3. Choose an architecture. D3 compared five designs (A–E). C (complete model per expert) had lower request
-   latency in 45/48 trials on one Mac, by 0.6–2.9 µs. Memory and gameplay integration are still open.
+1. Prepare an [Unreal project with Schola](#install-and-access).
+2. Configure the policy heads and bind each NPC to the head for its starting behavior.
+3. Use `USharedPolicyStepper` to collect observations and submit them together.
+4. Update an NPC's requested head when its behavior changes. The next decision uses the new binding.
+5. Apply the individual action the stepper routes back to each NPC.
 
-**Try it** (Python 3.12 and [`uv`](https://docs.astral.sh/uv/)):
+The Shared Policy interface does not prescribe a model layout. Architecture A uses one shared model
+with multiple output heads and one model call for the whole batch. The final Lyra integration uses
+Architecture C: separate models per head, managed through the same interface, with one batched model
+call per active head. It does not share a neural network backbone. See the
+[developer workflow](DEVELOPMENT.md#extending-shared-policy) to use it in another project.
+
+**Run the Lyra demo:**
+
+1. [Build Lyra with Schola](Docs/Lyra-Integration.md) on macOS ARM64 with UE 5.8.4.
+2. [Install the four demo assets](Tools/Lyra/DemoContent/README.md#setup) and temporarily set the
+   `HeroData_ShooterGame` Pawn Class to `BP_AMD_LyraBot`.
+3. Open `L_ShooterGym` in Standalone PIE. Run `Schola.SharedPolicyNPC.Start` in the in-game console.
+4. Watch the bots switch between patrol and chase. In the Output Log, filter for
+   `LogScholaSharedPolicyNPC` to see which heads are active, how many model calls ran, and which actions were routed.
+5. Run `Schola.SharedPolicyNPC.Stop` to release the bots. Exit PIE and restore the original Pawn Class.
+
+**Optional: experiment without Unreal** (Python 3.12 and [`uv`](https://docs.astral.sh/uv/)):
 
 ```bash
 cd Prototypes/SharedPolicy
-uv sync --python 3.12
-uv run pytest -q
-uv run python -m benchmarks.export_models
-uv run python -m benchmarks.benchmark --config benchmarks/config.json --smoke --output benchmarks/runs/smoke.json
+uv sync --locked --python 3.12
+uv run --locked pytest -q
+uv run --locked python -m benchmarks.export_models
+uv run --locked python -m benchmarks.benchmark --config benchmarks/config.json --smoke --output benchmarks/runs/smoke.json
 ```
 
-The Unreal NNE matrix and full design are in the [benchmark guide](Prototypes/SharedPolicy/benchmarks/README.md).
+The [prototype](Prototypes/SharedPolicy/README.md) and [A–E benchmarks](Prototypes/SharedPolicy/benchmarks/README.md)
+are separate from the Lyra gameplay demo.
 
 ### Event NPCs: decide when the game says so
 
@@ -222,8 +241,8 @@ environments, both on the repository's [Releases](https://github.com/csc301-2026
 
 | Environment | What it is | Updated |
 | --- | --- | --- |
-| **dev** | `dev` pre-release with `Schola-dev.zip`, the plugin at the latest `main` | On every push to `main` that changes the plugin |
-| **release** | A release per tag (`D4`, later `v2.2.0`) with `Schola-<tag>.zip` | When a maintainer pushes the tag |
+| **dev** | `dev` pre-release with `Schola-dev.zip` from a successful `main` deployment | On pushes to `main` matching the deploy workflow's path filters, or manual dispatch |
+| **release** | A release per deliverable or version tag with `Schola-<tag>.zip` | When a maintainer pushes a matching tag |
 
 [`deploy.yml`](.github/workflows/deploy.yml) builds both packages with
 [`Tools/Release/package-plugin.sh`](Tools/Release/package-plugin.sh), which fails if a declared module is
@@ -243,9 +262,9 @@ RLtools is vendored at a pinned revision under `Source/ThirdParty/RLTools`; noth
 time. Adaptive learning needs no Python service or pre-trained model. Background and Shared Policy
 inference need an ONNX model, and the examples include theirs.
 
-The example projects under `Examples/` are ready-made hosts and are not in the plugin package; use them
-from a clone. Each README has its build, run, test and packaging commands. Tagged releases (`D2`, `D3`,
-`D4`) mark each submitted snapshot.
+Use a repository checkout for the example projects, detailed guides, and Lyra setup scripts, compatibility
+patch and demo assets. The plugin ZIP does not include those resources. Obtain Unreal Engine and Lyra
+Starter Game separately from Epic; this repository does not redistribute the original Lyra source or content.
 
 ### Docker devcontainer
 
@@ -303,8 +322,9 @@ for Docker GPU flags and a virtual display, or use an authorized host X11 displa
 | Configuration generator | `Test/rltools_generation` (43 checks) | Locally: `Test/rltools_generation/Run.ps1` |
 | Background scheduler, NNE backend, Mass bridge | `Schola.Inference.Background.*`, `Schola.Mass.*` | Devcontainer via [CampusCrowd automation](Examples/CampusCrowd/README.md#validation-and-packaging) |
 | CampusCrowd tools | CAD parsing, navigation, migration routes and turn-policy tests | Devcontainer via `python -m pytest Examples/CampusCrowd/Tools/tests -q` |
-| Shared Policy Python | Legacy prototype and architecture benchmark tests | GitHub Actions (`shared-policy-ci.yml`) and locally |
-| Shared Policy Unreal | `Schola.Inference.SharedPolicy.*` | Locally |
+| Shared Policy Python | Legacy prototype and architecture benchmark tests | Path-filtered GitHub Actions (`shared-policy-ci.yml`) and locally |
+| Shared Policy Unreal | `Schola.Inference.SharedPolicy` automation filter | Locally in [BackgroundNPCs](DEVELOPMENT.md#shared-policy-unreal-automation-on-macos) |
+| Shared Policy architecture benchmarks | Separate 48-report Unreal C/D matrix and A–E Python experiments | [Benchmark guide](Prototypes/SharedPolicy/benchmarks/README.md) |
 | Upstream Schola | `Schola.*` automation tests, `Test/` pytest | Locally |
 
 Unreal automation tests do not run in GitHub Actions. Hosted runners have no Unreal installation, and
@@ -315,11 +335,17 @@ the Unreal Shared Policy tests. Deployment is separate: [`deploy.yml`](.github/w
 publishes the dev and release packages described in [Install and access](#install-and-access). The [maintainer guide](DEVELOPMENT.md#testing) lists the test
 commands and expected results.
 
+**Shared Policy verification baseline:** the Lyra and BackgroundNPCs Editor builds succeeded on macOS
+ARM64 with UE 5.8.4. All 56 local Shared Policy Unreal tests passed: 45 without warnings and 11 with
+existing observation tensor warnings. Earlier [manual PIE verification](Tools/Lyra/DemoContent/README.md#manual-pie-verification)
+covered head switching, batching, movement, action routing, four respawns, and manager shutdown. The
+latest controller focus cleanup passed automation but has not been re-verified in PIE.
+
 ## Non-functional requirements
 
 | Concern | How it is addressed | Evidence |
 | --- | --- | --- |
-| Frame-time budget | Model calls and training run on workers. At 1,600 CampusCrowd students, p99 game-thread inference took 0.141 ms/frame with ScholaMass and 0.212 ms synchronously. An adaptive decision costs 5–11 µs. | [CampusCrowd headless comparison](Examples/CampusCrowd/README.md#unreal-performance-and-traces), [SCALING.md](Tools/ScholaRLToolsNative/SCALING.md) |
+| Frame-time budget | Background model calls and adaptive training run on workers. At 1,600 CampusCrowd students, p99 game-thread inference took 0.141 ms/frame with ScholaMass and 0.212 ms synchronously. An adaptive decision costs 5–11 µs. | [CampusCrowd headless comparison](Examples/CampusCrowd/README.md#unreal-performance-and-traces), [SCALING.md](Tools/ScholaRLToolsNative/SCALING.md) |
 | Bounded resources | Fixed pending-row, byte, queue and replay limits. Over capacity, requests are rejected or dropped and counted, never queued without limit. An independent adaptive learner costs about 8.6 MB. | [SCALING.md](Tools/ScholaRLToolsNative/SCALING.md), [CampusCrowd NFRs](Examples/CampusCrowd/README.md#non-functional-requirements) |
 | Correct attribution | Every adaptive outcome must match its decision's session, agent, episode and policy version, or it is rejected. Stale actions expire. | [Adaptive NFR evidence](deliverables/D3/adaptive-npc-evidence.md#non-functional-requirements), `Schola.Inference.Adaptive.*` |
 | Reliability | Checkpoints are written atomically and validated (checksum, profile, algorithm) before replacing a learner; a failed load changes nothing. Teardown, cancellation and shutdown races are tested. | [Checkpoint guide](Docs/Sphinx/guides/native_rltools_checkpoints.rst), `CheckpointTests.cpp` |
@@ -338,7 +364,12 @@ Scheduling is cooperative: no hard real-time guarantee is claimed.
 - **Background:** ONNX inference runs on CPU. Background actions arrive at least one frame after their
   observation. The CampusCrowd measurements used one Linux machine. Set the Mass gather processor's
   `MaxRowsPerFrame` at or below the scheduler's `MaxPendingRows`.
-- **Shared Policy:** synthetic models; memory, AMD hardware and gameplay integration are not yet evaluated.
+- **Shared Policy:** the Lyra demo runs locally in Standalone PIE with deterministic, untrained ONNX
+  models, one per Architecture C head. Networked gameplay is unsupported and unverified. A timer drives
+  behavior changes, not perception. Steering has no navigation or obstacle avoidance; managed bots do
+  not shoot while their Behavior Trees are stopped.
+  Packaged Lyra builds and AMD hardware are unverified. The demo verified model-call counts, not
+  latency or memory improvements. See the [full demo limitations](Tools/Lyra/DemoContent/README.md#limitations).
 - **Event:** not merged; events are connected manually, and the demo uses a test policy.
 - **Engine versions:** examples target UE 5.8 except `Examples/AdaptiveTag` (UE 5.7). UE 5.7 support for the
   new modules is not tested.
