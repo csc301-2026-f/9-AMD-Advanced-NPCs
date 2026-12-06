@@ -268,4 +268,61 @@ bool FSharedPolicyPerHeadStepperTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSharedPolicyPerHeadHeadSwitchTest,
+	"Schola.Inference.SharedPolicy.PerHeadPolicy.StepperHeadSwitch",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FSharedPolicyPerHeadHeadSwitchTest::RunTest(const FString&)
+{
+	using namespace SharedPolicyPerHeadPolicyTest;
+
+	UNNEPerHeadSharedPolicy* PerHead = MakePerHeadPolicy(*this);
+	UNNESharedPolicy* AllHeads = MakeAllHeadsPolicy(*this);
+	if (!PerHead || !AllHeads)
+	{
+		return false;
+	}
+
+	// The agents observe different values, so a row returned to the wrong agent changes its action.
+	TArray<TInstancedStruct<FPoint>> Expected;
+	if (!TestTrue(TEXT("Architecture A reference succeeds"),
+			AllHeads->BatchedThinkWithHeads({MakeObservation(1.f), MakeObservation(2.f), MakeObservation(2.f)},
+				{Expert0Head, Expert1Head, Expert0Head}, Expected)))
+	{
+		return false;
+	}
+	const TArray<float>& FirstOnExpert0 = Expected[0].Get<FBoxPoint>().Values;
+	const TArray<float>& SecondOnExpert1 = Expected[1].Get<FBoxPoint>().Values;
+	const TArray<float>& SecondOnExpert0 = Expected[2].Get<FBoxPoint>().Values;
+
+	USharedPolicyNNETestAgent* First = NewObject<USharedPolicyNNETestAgent>();
+	USharedPolicyNNETestAgent* Second = NewObject<USharedPolicyNNETestAgent>();
+	First->ObservationValue = 1.f;
+	Second->ObservationValue = 2.f;
+	USharedPolicyStepper* Stepper = NewObject<USharedPolicyStepper>();
+	if (!TestTrue(TEXT("Stepper accepts the per-head policy"),
+			Stepper->Init({FSharedNPCBinding(First, Expert0Head), FSharedNPCBinding(Second, Expert1Head)}, PerHead)))
+	{
+		return false;
+	}
+
+	const auto StepAndCheck = [&](const TCHAR* Label, int32 ExpectedCalls, TConstArrayView<float> SecondAction)
+	{
+		const int32 CallsBefore = int32(PerHead->GetModelCallCount());
+		Stepper->Step();
+		TestEqual(FString::Printf(TEXT("%s: model calls in this step"), Label),
+			int32(PerHead->GetModelCallCount()) - CallsBefore, ExpectedCalls);
+		ValuesMatch(*this, FString::Printf(TEXT("%s: first agent on expert_0"), Label), First->LastAction, FirstOnExpert0);
+		ValuesMatch(*this, FString::Printf(TEXT("%s: second agent"), Label), Second->LastAction, SecondAction);
+	};
+
+	StepAndCheck(TEXT("Two heads"), 2, SecondOnExpert1);
+	TestTrue(TEXT("Second agent moves to expert_0"), Stepper->UpdateAgentHead(Second, Expert0Head));
+	StepAndCheck(TEXT("One head"), 1, SecondOnExpert0);
+	TestTrue(TEXT("Second agent moves back to expert_1"), Stepper->UpdateAgentHead(Second, Expert1Head));
+	StepAndCheck(TEXT("Two heads again"), 2, SecondOnExpert1);
+	TestEqual(TEXT("First agent acted every step"), First->ActCount, 3);
+	TestEqual(TEXT("Second agent acted every step"), Second->ActCount, 3);
+	return true;
+}
+
 #endif

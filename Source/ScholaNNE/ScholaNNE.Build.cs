@@ -16,10 +16,9 @@ public class ScholaNNE : ModuleRules
         PublicIncludePaths.AddRange(new string[] { });
 		PrivateIncludePaths.AddRange(new string[] { "ScholaNNE/Private"});
 		// Make generated code available to other modules
-		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Schola", "Projects", "NNE", "ScholaInferenceUtils"});
+		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "Schola", "Projects", "NNE", "ScholaInferenceUtils"});
 
-		PrivateIncludePathModuleNames.AddRange(new string[] {  "Engine" });
-		PrivateDependencyModuleNames.AddRange(new string[] { });
+		PrivateDependencyModuleNames.AddRange(new string[] { "AIModule" });
 		DynamicallyLoadedModuleNames.AddRange(new string[] { });
 	}
 }

@@ -6,11 +6,17 @@
 bool USharedPolicyStepper::Init(const TArray<FSharedNPCBinding>& InBindings,
 	const TScriptInterface<ISharedPolicy>& InPolicy)
 {
+	if (bStepping)
+	{
+		UE_LOGFMT(LogScholaInferenceUtils, Error, "USharedPolicyStepper::Init(): Cannot initialize during Step()!");
+		return false;
+	}
+
 	NPCBindings.Reset();
 	Policy = nullptr;
 
 	ISharedPolicy* Shared = InPolicy.GetInterface();
-	if (!InPolicy.GetObject() || !Shared)
+	if (!IsValid(InPolicy.GetObject()) || !Shared)
 	{
 		UE_LOGFMT(LogScholaInferenceUtils, Error,
 			"USharedPolicyStepper::Init(): Initialized with no native ISharedPolicy!");
@@ -33,6 +39,12 @@ bool USharedPolicyStepper::Init(const TArray<FSharedNPCBinding>& InBindings,
 
 void USharedPolicyStepper::Step()
 {
+	if (bStepping)
+	{
+		UE_LOGFMT(LogScholaInferenceUtils, Error, "USharedPolicyStepper::Step(): Step() is already running!");
+		return;
+	}
+	TGuardValue<bool> StepGuard(bStepping, true);
 	if (NPCBindings.Num() == 0)
 	{
 		UE_LOGFMT(LogScholaInferenceUtils, Error, "USharedPolicyStepper::Step(): No NPC bindings to step!");
@@ -40,7 +52,7 @@ void USharedPolicyStepper::Step()
 	}
 
 	ISharedPolicy* Shared = Policy.GetInterface();
-	if (!Policy.GetObject() || !Shared)
+	if (!IsValid(Policy.GetObject()) || !Shared)
 	{
 		UE_LOGFMT(LogScholaInferenceUtils, Error, "USharedPolicyStepper::Step(): No policy to use for stepping!");
 		return;
@@ -96,4 +108,60 @@ void USharedPolicyStepper::Step()
 			IAgent::Execute_Act(AgentObject, Actions[Index]);
 		}
 	}
+}
+
+bool USharedPolicyStepper::UpdateAgentHead(const TScriptInterface<IAgent>& Agent, FName NewHead)
+{
+	if (!IsInGameThread())
+	{
+		UE_LOGFMT(LogScholaInferenceUtils, Error,
+			"USharedPolicyStepper::UpdateAgentHead(): Must be called on the game thread!");
+		return false;
+	}
+
+	if (bStepping)
+	{
+		UE_LOGFMT(LogScholaInferenceUtils, Error,
+			"USharedPolicyStepper::UpdateAgentHead(): Cannot change heads during Step()!");
+		return false;
+	}
+
+	ISharedPolicy* Shared = Policy.GetInterface();
+	if (!IsValid(Policy.GetObject()) || !Shared)
+	{
+		UE_LOGFMT(LogScholaInferenceUtils, Error,
+			"USharedPolicyStepper::UpdateAgentHead(): No valid policy; call Init() first!");
+		return false;
+	}
+
+	const UObject* AgentObject = Agent.GetObject();
+	if (!IsValid(AgentObject))
+	{
+		UE_LOGFMT(LogScholaInferenceUtils, Error, "USharedPolicyStepper::UpdateAgentHead(): No valid agent to update!");
+		return false;
+	}
+
+	// Match by object: Blueprint-implemented agents have no native interface pointer.
+	const int32 Index = NPCBindings.IndexOfByPredicate(
+		[AgentObject](const FSharedNPCBinding& Binding) { return Binding.Agent.GetObject() == AgentObject; });
+	if (Index == INDEX_NONE)
+	{
+		UE_LOGFMT(LogScholaInferenceUtils, Error,
+			"USharedPolicyStepper::UpdateAgentHead(): Agent '{0}' is not bound to this stepper!", AgentObject->GetName());
+		return false;
+	}
+
+	TArray<FSharedNPCBinding> UpdatedBindings = NPCBindings;
+	UpdatedBindings[Index].Head = NewHead;
+	TSet<FName> RegisteredHeads;
+	Shared->GetRegisteredHeads(RegisteredHeads);
+	FString Error;
+	if (!SharedPolicyUtils::ValidateNPCBindings(UpdatedBindings, RegisteredHeads, &Error))
+	{
+		UE_LOGFMT(LogScholaInferenceUtils, Error, "USharedPolicyStepper::UpdateAgentHead(): {0}", Error);
+		return false;
+	}
+
+	NPCBindings[Index].Head = NewHead;
+	return true;
 }
