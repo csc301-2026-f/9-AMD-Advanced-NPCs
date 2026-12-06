@@ -56,6 +56,9 @@ void URLToolsGymConnector::ApplyCommandLine()
     FParse::Value(Cmd, TEXT("RLToolsSeed="), Settings.Seed);
     FParse::Value(Cmd, TEXT("RLToolsGradientSteps="), Settings.GradientSteps);
     FParse::Value(Cmd, TEXT("RLToolsTrainFrequency="), Settings.TrainFrequency);
+    FParse::Value(Cmd, TEXT("RLToolsPPOEpochs="), Settings.PPOEpochs);
+    FParse::Value(Cmd, TEXT("RLToolsLearningStarts="), Settings.LearningStarts);
+    FParse::Value(Cmd, TEXT("RLToolsLearningRate="), Settings.LearningRate);
     if (FParse::Param(Cmd, TEXT("RLToolsRandom"))) bRandomActions = true;
     FParse::Value(Cmd, TEXT("BenchmarkCsv="), CsvPath);
     FParse::Value(Cmd, TEXT("BenchmarkMaxSteps="), MaxEnvSteps);
@@ -77,6 +80,7 @@ void URLToolsGymConnector::Init(const FTrainingDefinition& Definitions)
     ApplyCommandLine();
     Random.Initialize(Settings.Seed);
     Slots.Reset();
+    Policies.Reset();
     LastError.Reset();
 
     for (int32 EnvId = 0; EnvId < Definitions.EnvironmentDefinitions.Num(); ++EnvId)
@@ -123,6 +127,7 @@ void URLToolsGymConnector::Init(const FTrainingDefinition& Definitions)
                 return;
             }
             Slot.Policy = Policy;
+            Policies.Add(Policy);
         }
     }
 
@@ -193,6 +198,7 @@ FTrainingStateUpdate* URLToolsGymConnector::ResolveEnvironmentStateUpdate()
         if (Slot.bRunning) Update.StepData.EnvSteps[Slot.EnvId].Actions.Add(Slot.AgentId, Slot.SourceAction);
     }
     ++EnvSteps;
+    if (EnvSteps % 5000 == 0) LogProgress();
     return &Update;
 }
 
@@ -207,10 +213,12 @@ bool URLToolsGymConnector::BeginDecision(FAgentSlot& Slot, const TInstancedStruc
     }
     Slot.bRunning = true;
     Slot.bHasApplied = false;
+    UE_LOGFMT(LogRLToolsGymConnector, Verbose, "Step {0} agent {1} obs {2}", EnvSteps, Slot.AgentId, Flat.Get<FPoint>().ToString());
     Slot.PendingObservation = MoveTemp(Flat);
     if (bRandomActions)
     {
         Slot.Translator->SampleRandomAction(Random, Slot.SourceAction);
+        UE_LOGFMT(LogRLToolsGymConnector, Verbose, "  random action {0}", Slot.SourceAction.Get<FPoint>().ToString());
         Slot.AppliedObservation = Slot.PendingObservation;
         Slot.bHasApplied = true;
         return true;
@@ -264,6 +272,9 @@ bool URLToolsGymConnector::PollDecision(FAgentSlot& Slot)
 void URLToolsGymConnector::CloseInterval(FAgentSlot& Slot, const FAgentState& State)
 {
     Slot.EpisodeReturn += State.Reward;
+    WindowReward += State.Reward;
+    UE_LOGFMT(LogRLToolsGymConnector, Verbose, "  agent {0} reward {1} terminated {2} truncated {3}", Slot.AgentId, State.Reward, State.bTerminated, State.bTruncated);
+    ++WindowTransitions;
     ++Slot.EpisodeLength;
     const bool bDone = State.bTerminated || State.bTruncated;
 
@@ -366,6 +377,22 @@ void URLToolsGymConnector::SubmitStateWithInitialState(const FTrainingState& Sta
     SubmitInitialState(Initial);
 }
 
+void URLToolsGymConnector::LogProgress()
+{
+    int64 Updates = 0;
+    for (const FAgentSlot& Slot : Slots)
+    {
+        FRLToolsLearningStats Stats;
+        if (Slot.Policy && Slot.Policy->GetLearningStats(Stats)) Updates = FMath::Max(Updates, Stats.Updates);
+    }
+    const double Seconds = FPlatformTime::Seconds() - StartSeconds;
+    UE_LOGFMT(LogRLToolsGymConnector, Log, "Progress: {0} steps, {1} episodes, {2} updates, {3} steps/s, mean reward/transition {4}",
+        EnvSteps, Episodes, Updates, Seconds > 0 ? FMath::RoundToInt(EnvSteps / Seconds) : 0,
+        WindowTransitions > 0 ? WindowReward / WindowTransitions : 0.0);
+    WindowReward = 0.0;
+    WindowTransitions = 0;
+}
+
 void URLToolsGymConnector::Fail(const FString& Error)
 {
     if (LastError.IsEmpty()) LastError = Error;
@@ -379,6 +406,7 @@ void URLToolsGymConnector::BeginDestroy()
         if (Slot.Policy) Slot.Policy->Shutdown();
     }
     Slots.Reset();
+    Policies.Reset();
     if (Csv) Csv->Close();
     Csv.Reset();
     Super::BeginDestroy();

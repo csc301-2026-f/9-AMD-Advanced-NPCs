@@ -17,3 +17,12 @@ Changed for this repo:
 
 The game logic must stay identical to upstream, so the SB3 and RLtools
 backends train the same code (see Docs/adr/0003).
+
+## Game-logic fixes (apply to every backend)
+
+- **Basic: `BasicEnvironment` never updated `PositionX`.** `GetStatus` and
+  `GetReward` read the environment's `PositionX`, which stayed 0 while the agent
+  moved, so the goal and episode end could never trigger (reward was always the
+  -0.01 step penalty). Fix: `Step` and `Reset` set `PositionX` from the agent's
+  X location before `GetStatus`/`GetReward` run. Found by tracing per-step
+  observations vs. the environment variable (2026-12-06).

@@ -25,6 +25,9 @@ class FRLToolsSpaceTranslator;
  *   -RLToolsRandom                   random actions, no learning (the no-learning baseline)
  *   -RLToolsGradientSteps=<n>        gradient updates per training round (off-policy)
  *   -RLToolsTrainFrequency=<n>       env steps per training round (off-policy)
+ *   -RLToolsPPOEpochs=<n>            PPO epochs per rollout
+ *   -RLToolsLearningStarts=<n>       stored experiences before off-policy training
+ *   -RLToolsLearningRate=<x>         optimizer learning rate
  *   -BenchmarkCsv=<path>             write one CSV row per finished episode
  *   -BenchmarkMaxSteps=<n>           request engine exit after this many env steps
  */
@@ -110,6 +113,9 @@ private:
     void Fail(const FString& Error);
 
     TArray<FAgentSlot> Slots;
+    /** Keeps the slots' policies alive: FAgentSlot is not a reflected struct, so GC cannot see them there. */
+    UPROPERTY(Transient)
+    TArray<TObjectPtr<URLToolsNPCPolicy>> Policies;
     FTrainingStateUpdate Update;
     bool bResetRequested = false;
     FRandomStream Random;
@@ -117,6 +123,9 @@ private:
     int64 EnvSteps = 0;
     int64 Episodes = 0;
     int64 WaitingFrames = 0;
+    double WindowReward = 0.0;
+    int64 WindowTransitions = 0;
+    void LogProgress();
     TUniquePtr<FArchive> Csv;
     FString LastError;
 };
