@@ -23,11 +23,11 @@
         <div class="cover-content">
           <div>
             <p class="eyebrow">Advanced NPCs for AMD Schola</p>
-            <h1 id="title-heading">Game characters<br>that do more<span class="accent">.</span></h1>
-            <p class="lead">Four new kinds of AI-driven character<br>for games built with Unreal Engine.</p>
+            <h1 id="title-heading">Learning agents<br>that do more<span class="accent">.</span></h1>
+            <p class="lead">Four new kinds of reinforcement-learning agent<br>for simulations built in Unreal Engine.</p>
           </div>
           <div class="cover-mark d5-cover-mark" aria-hidden="true">
-            <span>FOUR CHARACTER TYPES</span>
+            <span>FOUR AGENT TYPES</span>
             <ol><li>Adaptive</li><li>Background</li><li>Shared Policy</li><li>Event</li></ol>
           </div>
         </div>
@@ -38,7 +38,7 @@
       <section class="slide" id="partner" aria-labelledby="partner-heading" data-title="Who we built this for" data-section="Introduction">
         <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>Introduction</span></header>
         <p class="eyebrow">Our partner</p>
-        <h2 id="partner-heading">AMD, and its free toolkit for game AI</h2>
+        <h2 id="partner-heading">AMD, and its free toolkit for simulation AI</h2>
         <div class="partner-grid">
           <div class="partner-card">
             <span class="card-kicker">The company</span>
@@ -46,19 +46,19 @@
             <ul class="fact-list">
               <li>Designs the processors and graphics chips in PCs, PlayStation 5 and Xbox Series X|S</li>
               <li>Founded 1969 · headquartered in Santa Clara, California · a major engineering site in Markham, Ontario</li>
-              <li>Publishes free, open-source tools for game developers (GPUOpen)</li>
+              <li>Publishes free, open-source tools for developers (GPUOpen)</li>
             </ul>
           </div>
           <div class="partner-card is-product">
             <span class="card-kicker">The product we extended</span>
             <h3>Schola</h3>
-            <p>AMD's free plugin for <b>Unreal Engine</b>, the engine behind thousands of games. It lets developers build game characters (NPCs) that <b>learn how to behave by trial and error</b>, instead of having every move scripted by hand.</p>
+            <p>AMD's free plugin that brings <b>reinforcement learning</b> to <b>Unreal Engine</b>. Developers train agents (NPCs) that learn a behaviour from rewards, instead of scripting every move by hand.</p>
           </div>
           <div class="partner-card">
             <span class="card-kicker">Who uses it</span>
             <dl class="user-list">
-              <dt>Game developers</dt><dd>want characters that feel smart without scripting every situation</dd>
-              <dt>AI researchers</dt><dd>want to study many learning characters in realistic 3D worlds</dd>
+              <dt>Simulation and game developers</dt><dd>want agents that behave well without scripting every situation</dd>
+              <dt>AI researchers</dt><dd>run reinforcement learning experiments in realistic 3D worlds</dd>
             </dl>
           </div>
         </div>
@@ -68,29 +68,29 @@
       <section class="slide" id="how-schola-works" aria-labelledby="how-heading" data-title="How Schola works today" data-section="Introduction">
         <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>Introduction</span></header>
         <p class="eyebrow">How Schola works today</p>
-        <h2 id="how-heading">Practice, then freeze, then play</h2>
+        <h2 id="how-heading">Train, then export, then run</h2>
         <ol class="flow3">
           <li>
             <svg viewBox="0 0 120 80" aria-hidden="true"><circle cx="34" cy="40" r="16" class="ic-npc"/><path d="M58 40h26" class="ic-line"/><path d="M78 32l8 8-8 8" class="ic-line"/><text x="98" y="47" class="ic-plus">+1</text></svg>
-            <span class="flow-step">1 · Practice</span>
-            <h3>It learns by trial and error</h3>
-            <p>The character tries actions thousands of times and earns points for good outcomes, like catching a target.</p>
+            <span class="flow-step">1 · Train</span>
+            <h3>It learns from reward</h3>
+            <p>The agent acts thousands of times and is rewarded for good outcomes, like catching a target.</p>
           </li>
           <li>
             <svg viewBox="0 0 120 80" aria-hidden="true"><rect x="38" y="14" width="44" height="54" rx="4" class="ic-file"/><path d="M48 30h24M48 40h24M48 50h16" class="ic-line"/><circle cx="84" cy="62" r="11" class="ic-lock"/><path d="M80 62h8M84 58v8" class="ic-line-light"/></svg>
-            <span class="flow-step">2 · Freeze</span>
-            <h3>What it learned is saved</h3>
-            <p>The behaviour becomes a fixed file, a "brain", that goes into the finished game.</p>
+            <span class="flow-step">2 · Export</span>
+            <h3>The policy is frozen</h3>
+            <p>The trained policy, the network that maps observations to actions, becomes a fixed model file.</p>
           </li>
           <li>
             <svg viewBox="0 0 120 80" aria-hidden="true"><rect x="14" y="12" width="92" height="56" rx="4" class="ic-file"/><circle cx="36" cy="44" r="7" class="ic-npc"/><circle cx="60" cy="44" r="7" class="ic-npc"/><circle cx="84" cy="44" r="7" class="ic-npc"/><path d="M36 30v-6M60 30v-6M84 30v-6" class="ic-line"/></svg>
-            <span class="flow-step">3 · Play</span>
-            <h3>Characters ask the brain what to do</h3>
-            <p>Every character asks, one at a time, many times a second, for the whole game.</p>
+            <span class="flow-step">3 · Run</span>
+            <h3>Agents query the policy</h3>
+            <p>Every step, each agent sends its observations and gets an action back, one agent at a time.</p>
           </li>
         </ol>
-        <div class="takeaway"><span>Works well for</span><p>A few characters with one fixed job each.</p></div>
-        <aside class="speaker-notes" data-time="0:30">Build intuition before naming any problem. Keep it to these three steps; no "reinforcement learning", "policy" or "ONNX" on screen.</aside>
+        <div class="takeaway"><span>Works well for</span><p>A few agents with one fixed task each.</p></div>
+        <aside class="speaker-notes" data-time="0:30">Build intuition before naming any problem: train, export, run. Name the terms (reward, policy, observations, actions) once each; skip deeper detail like ONNX or gRPC.</aside>
       </section>
 
       <section class="slide" id="problems" aria-labelledby="problems-heading" data-title="Four problems" data-section="Introduction">
@@ -101,29 +101,29 @@
           <li>
             <span class="problem-number">1</span>
             <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="16" y="28" width="32" height="26" rx="3" class="ic-file"/><path d="M22 28v-8a10 10 0 0 1 20 0v8" class="ic-line"/></svg>
-            <h3>Characters stop learning</h3>
-            <p>Once the game ships, a character never improves. Players learn its habits, and it stops being a challenge.</p>
+            <h3>Agents stop learning</h3>
+            <p>Once deployed, the policy is fixed. When the environment changes, the agent can't adapt.</p>
           </li>
           <li>
             <span class="problem-number">2</span>
             <svg viewBox="0 0 64 64" aria-hidden="true"><g class="ic-npc-sm"><circle cx="14" cy="20" r="5"/><circle cx="32" cy="16" r="5"/><circle cx="50" cy="22" r="5"/><circle cx="20" cy="38" r="5"/><circle cx="40" cy="36" r="5"/><circle cx="12" cy="54" r="5"/><circle cx="30" cy="54" r="5"/><circle cx="50" cy="52" r="5"/></g></svg>
-            <h3>Big crowds slow the game</h3>
-            <p>Characters wait their turn on the game's main loop. Thousands of them drag the frame rate down.</p>
+            <h3>Crowds don't scale</h3>
+            <p>Agents wait their turn on the engine's main loop. Thousands of them drag the frame rate down.</p>
           </li>
           <li>
             <span class="problem-number">3</span>
             <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="12" cy="16" r="6" class="ic-npc"/><rect x="26" y="10" width="12" height="12" class="ic-npc"/><path d="M52 10l7 12H45z" class="ic-npc"/><rect x="4" y="40" width="16" height="16" rx="2" class="ic-file"/><rect x="24" y="40" width="16" height="16" rx="2" class="ic-file"/><rect x="44" y="40" width="16" height="16" rx="2" class="ic-file"/><path d="M12 24v14M32 24v14M52 24v14" class="ic-line"/></svg>
-            <h3>Every role needs its own brain</h3>
-            <p>A squad of scouts, medics and fighters needs a separate model per role, so the cost grows with every role.</p>
+            <h3>One policy per role</h3>
+            <p>A team of scouts, medics and fighters needs a separate model per role, so the cost grows with every role.</p>
           </li>
           <li>
             <span class="problem-number">4</span>
             <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="28" cy="34" r="20" class="ic-file"/><path d="M28 22v12l8 6" class="ic-line"/><text x="46" y="16" class="ic-z">z</text><text x="54" y="8" class="ic-z ic-z-sm">z</text></svg>
-            <h3>Characters think non-stop</h3>
-            <p>Every character makes a decision every moment, even when nothing around it has changed.</p>
+            <h3>Always deciding</h3>
+            <p>Every agent picks an action every step, even when nothing around it has changed.</p>
           </li>
         </ol>
-        <aside class="speaker-notes" data-time="0:35">One sentence per card, each with who it hurts: players get bored (1); simulations and crowd scenes can't scale (2); studios pay for every extra role (3); computing is wasted on idle characters (4). Each problem gets its own section, in this order.</aside>
+        <aside class="speaker-notes" data-time="0:35">One sentence per card, each with who it hurts: agents can't follow a changing environment (1); large simulations can't scale (2); teams pay for every extra role (3); compute is wasted on idle agents (4). Each problem gets its own section, in this order.</aside>
       </section>
 
       <section class="slide" id="our-solution" aria-labelledby="solution-heading" data-title="Our solution" data-section="Introduction">
@@ -131,26 +131,26 @@
         <p class="eyebrow">What we built</p>
         <h2 id="solution-heading">Four new building blocks inside Schola</h2>
         <div class="stack" role="img" aria-labelledby="stack-desc">
-          <p class="sr-only" id="stack-desc">The developer's game characters sit on top. Below them are four new building blocks built by our team, one per problem. They plug into AMD's existing Schola plugin at the bottom.</p>
-          <div class="band band-game">Your game's characters</div>
+          <p class="sr-only" id="stack-desc">The developer's agents sit on top. Below them are four new building blocks built by our team, one per problem. They plug into AMD's existing Schola plugin at the bottom.</p>
+          <div class="band band-game">Your agents, in any Unreal simulation</div>
           <div class="block-row">
-            <div class="block"><span class="block-number">1</span><h3>Adaptive NPCs</h3><p>keep learning while the game runs</p><code>UAdaptiveStepper · URLToolsNPCPolicy</code></div>
+            <div class="block"><span class="block-number">1</span><h3>Adaptive NPCs</h3><p>keep learning while the simulation runs</p><code>UAdaptiveStepper · URLToolsNPCPolicy</code></div>
             <div class="block"><span class="block-number">2</span><h3>Background NPCs</h3><p>huge crowds, off the main loop</p><code>UBackgroundStepper · ScholaMass</code></div>
-            <div class="block"><span class="block-number">3</span><h3>Shared Policy NPCs</h3><p>one brain for every role</p><code>UNNESharedPolicy · USharedPolicyStepper</code></div>
-            <div class="block"><span class="block-number">4</span><h3>Event NPCs</h3><p>think only when something happens</p><code>UEventStepper</code></div>
+            <div class="block"><span class="block-number">3</span><h3>Shared Policy NPCs</h3><p>one policy for every role</p><code>UNNESharedPolicy · USharedPolicyStepper</code></div>
+            <div class="block"><span class="block-number">4</span><h3>Event NPCs</h3><p>decide only when something happens</p><code>UEventStepper</code></div>
           </div>
-          <div class="band band-schola">AMD Schola: training, running brains, connecting characters to the engine</div>
+          <div class="band band-schola">AMD Schola: training, running policies, connecting agents to the engine</div>
         </div>
         <div class="legend-row"><span class="is-new">Built by our team</span><span class="is-existing">AMD's existing Schola</span></div>
-        <aside class="speaker-notes" data-time="0:15">Draw the boundary: Schola is AMD's; the four amber blocks are ours, written as new classes that plug into Schola. Developers add them to characters they already have. Then: "Let's take the problems one at a time."</aside>
+        <aside class="speaker-notes" data-time="0:15">Draw the boundary: Schola is AMD's; the four amber blocks are ours, written as new classes that plug into Schola. Developers add them to agents they already have. Then: "Let's take the problems one at a time."</aside>
       </section>
 
       <!-- ============ 1. ADAPTIVE NPCs (2:05) ============ -->
-      <section class="slide dark divider problem-divider" id="adaptive" aria-labelledby="adaptive-heading" data-title="1 · Characters stop learning" data-section="Adaptive NPCs">
+      <section class="slide dark divider problem-divider" id="adaptive" aria-labelledby="adaptive-heading" data-title="1 · Agents stop learning" data-section="Adaptive NPCs">
         <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>Problem 1 of 4</span></header>
-        <p class="eyebrow">Problem 1 · Characters stop learning</p>
+        <p class="eyebrow">Problem 1 · Agents stop learning</p>
         <h2 id="adaptive-heading">Adaptive NPCs<span class="accent">.</span></h2>
-        <p class="intro">Characters that keep learning from the player while the game runs.</p>
+        <p class="intro">Agents that keep learning online, while the simulation runs.</p>
         <p class="divider-time">Jace Mu · Jason Panusopone · Chloe Lee · Olivia Markow</p>
         <aside class="speaker-notes" data-time="0:05">Name the problem and the solution in one breath.</aside>
       </section>
@@ -158,58 +158,58 @@
       <section class="slide" id="adaptive-change" aria-labelledby="adaptive-change-heading" data-title="Adaptive: what changes" data-section="Adaptive NPCs">
         <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>1 · Adaptive NPCs</span></header>
         <p class="eyebrow">What changes</p>
-        <h2 id="adaptive-change-heading">The learning moves inside the game</h2>
+        <h2 id="adaptive-change-heading">Training moves inside the simulation</h2>
         <div class="before-after">
           <div class="before">
             <span class="ba-label">Before</span>
             <ol>
-              <li>Learning happens in a separate program, before release.</li>
-              <li>The shipped character plays the same way forever.</li>
-              <li>Fixing a weakness means retraining and releasing an update.</li>
+              <li>Training happens offline, in a separate Python process.</li>
+              <li>The deployed policy behaves the same way forever.</li>
+              <li>Fixing a weakness means retraining and redeploying.</li>
             </ol>
           </div>
           <div class="after">
             <span class="ba-label">With Adaptive NPCs</span>
             <ol>
-              <li>Learning runs inside the game itself. Nothing extra to install.</li>
-              <li>The character keeps improving from every encounter.</li>
-              <li>The game stays smooth: learning happens in the background.</li>
+              <li>Reinforcement learning runs inside Unreal, in C++. No Python needed.</li>
+              <li>The agent keeps improving from every episode.</li>
+              <li>The simulation stays smooth: training runs in the background.</li>
             </ol>
           </div>
         </div>
-        <aside class="speaker-notes" data-time="0:20">Before, then after. Stress the benefit for the player: the character answers the player's new tricks.</aside>
+        <aside class="speaker-notes" data-time="0:20">Before, then after. Stress the benefit: the agent follows changes in its environment without a retrain-and-redeploy cycle.</aside>
       </section>
 
       <section class="slide" id="adaptive-demo" aria-labelledby="adaptive-demo-heading" data-title="Adaptive: demo" data-section="Adaptive NPCs">
         <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>1 · Adaptive NPCs</span></header>
-        <p class="eyebrow">Demo · a chaser that adapts</p>
-        <h2 id="adaptive-demo-heading">A chaser that keeps up with a new runner</h2>
+        <p class="eyebrow">Demo · a pursuit task</p>
+        <h2 id="adaptive-demo-heading">A chaser that adapts to a new strategy</h2>
         <div class="clip-layout">
           <figure class="clip">
             <video controls muted playsinline preload="metadata" src="assets/adaptive-chase-demo.mp4" aria-label="Recording of the chase demo in Unreal Engine"></video>
             <div class="clip-missing" aria-hidden="true"><span>Screen recording</span><strong>assets/adaptive-chase-demo.mp4</strong><span>NativeLearning chase demo · about 45 s</span></div>
           </figure>
           <ol class="clip-steps">
-            <li><span>0:00</span><p><b>Red</b> chases, <b>green</b> runs. The chaser has already learned the runner's right-turn habit.</p></li>
-            <li><span>0:10</span><p>Learning is frozen, like a shipped game. The runner now flees to the corners.</p></li>
-            <li><span>0:20</span><p>Catches drop and stay low. Nothing is learning.</p></li>
-            <li><span>0:30</span><p>Learning back on: the catch rate climbs as the chaser works out the new habit.</p></li>
+            <li><span>0:00</span><p><b>Red</b> chases, <b>green</b> runs. The chaser has already learned the runner's right-turn strategy.</p></li>
+            <li><span>0:10</span><p>Learning is frozen, like a deployed policy. The runner now flees to the corners.</p></li>
+            <li><span>0:20</span><p>The catch rate drops and stays low.</p></li>
+            <li><span>0:30</span><p>Learning back on: the catch rate climbs as the chaser adapts online.</p></li>
           </ol>
         </div>
-        <aside class="speaker-notes" data-time="0:45">Record in the NativeLearning example: Play, F until 12x per tick, 4 (right turn), wait until it catches most rounds. Then L (freeze), 6 (corner), wait, L (learning back on). Cut the waiting in editing and keep the HUD's catch rate visible. Optional: Tab hands the runner to a player with WASD.</aside>
+        <aside class="speaker-notes" data-time="0:45">Record in the NativeLearning example: Play, F until 12x per tick, 4 (right turn), wait until it catches most rounds. Then L (freeze), 6 (corner), wait, L (learning back on). Cut the waiting in editing and keep the HUD's catch rate visible. Optional: Tab hands the runner to a human with WASD.</aside>
       </section>
 
       <section class="slide" id="adaptive-use" aria-labelledby="adaptive-use-heading" data-title="Adaptive: how a developer uses it" data-section="Adaptive NPCs">
         <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>1 · Adaptive NPCs</span></header>
-        <p class="eyebrow">How a game developer uses it</p>
-        <h2 id="adaptive-use-heading">Describe the character, then press Play</h2>
+        <p class="eyebrow">How a developer uses it</p>
+        <h2 id="adaptive-use-heading">Define the agent, then press Play</h2>
         <ol class="use-steps">
-          <li><span class="flow-step">01</span><h3>Describe the character</h3><p>What it can see, what it can do, and what counts as success. In Unreal's visual scripting or in C++.</p></li>
-          <li><span class="flow-step">02</span><h3>Give it a learning brain</h3><p>One per character, or one shared by a whole squad so they learn together.</p></li>
-          <li><span class="flow-step">03</span><h3>Play, then decide</h3><p>Let it learn, freeze it when it's good enough, and save what it learned to load later.</p></li>
+          <li><span class="flow-step">01</span><h3>Define the agent</h3><p>Its observations, its actions and its reward, in Blueprints or C++.</p></li>
+          <li><span class="flow-step">02</span><h3>Pick a learner</h3><p>SAC, TD3 or PPO: one per agent, or one shared by a whole team so they learn together.</p></li>
+          <li><span class="flow-step">03</span><h3>Run, then decide</h3><p>Let it train, freeze it when it's good enough, and save a checkpoint to load later.</p></li>
         </ol>
-        <div class="takeaway"><span>In the demo</span><p>It sees where both characters are and how fast they move, it can run in any direction, and it scores by closing in and catching.</p></div>
-        <aside class="speaker-notes" data-time="0:20">The developer's whole workflow. Example from the demo: it sees both positions and speeds, it can move in any direction, and success is closing in and catching.</aside>
+        <div class="takeaway"><span>In the demo</span><p>Observations: both positions and velocities. Action: a velocity in any direction. Reward: distance closed, plus a bonus for a catch.</p></div>
+        <aside class="speaker-notes" data-time="0:20">The developer's whole workflow. The takeaway is the demo's actual setup: 10 observations, 2 actions, reward = distance closed + 10 per catch.</aside>
       </section>
 
       <section class="slide" id="adaptive-scenarios" aria-labelledby="adaptive-scenarios-heading" data-title="Adaptive: everyday situations" data-section="Adaptive NPCs">
@@ -219,10 +219,10 @@
         <table class="comparison-table scenario-table"><caption class="sr-only">Common situations and how Adaptive NPCs handle them</caption>
           <thead><tr><th scope="col" style="width:36%">Situation</th><th scope="col">What the developer sees</th></tr></thead>
           <tbody>
-            <tr><th scope="row">You want to keep what a character learned</th><td>Save it to a file and load it later: just the brain, or everything, to keep learning exactly where it stopped.</td></tr>
-            <tr><th scope="row">A save file is damaged or from another character</th><td>It's refused before loading. The character keeps its current behaviour, and the game keeps running.</td></tr>
-            <tr><th scope="row">You want behaviour locked for release</th><td>Freeze learning. The character keeps acting on what it knows.</td></tr>
-            <tr><th scope="row">Many characters share one brain</th><td>The game stays smooth. Past about 60 to 90 characters per shared brain, they still act normally but learn more slowly.</td></tr>
+            <tr><th scope="row">You want to keep what an agent learned</th><td>Save a checkpoint and load it later: just the policy, or the full learner state, to resume training exactly where it stopped.</td></tr>
+            <tr><th scope="row">A checkpoint is damaged or from another agent</th><td>It's refused before loading. The agent keeps its current policy, and the simulation keeps running.</td></tr>
+            <tr><th scope="row">You want behaviour locked for deployment</th><td>Freeze learning. The agent keeps acting on its current policy.</td></tr>
+            <tr><th scope="row">Many agents share one learner</th><td>The simulation stays smooth. Past about 60 to 90 agents per shared learner, they still act normally but learn more slowly.</td></tr>
           </tbody>
         </table>
         <aside class="speaker-notes" data-time="0:20">Common scenarios and error handling, as the rubric asks. Every row is tested: checkpoint save and load modes, file validation (header, size, checksum, profile, structure), freezing, and the scaling benchmark.</aside>
@@ -233,29 +233,29 @@
         <p class="eyebrow">Does it really adapt?</p>
         <h2 id="adaptive-proof-heading">Learning wins back the catches</h2>
         <div class="chart-layout">
-          <figure><svg class="chart" viewBox="0 0 900 430" role="img" aria-labelledby="pf-t pf-d"><title id="pf-t">Share of rounds won after the runner changed habit, in Unreal</title><desc id="pf-d">The learning chaser climbs from about 1 in 8 rounds to more than 8 in 10. An identical frozen copy stays at about 1 in 8.</desc>
+          <figure><svg class="chart" viewBox="0 0 900 430" role="img" aria-labelledby="pf-t pf-d"><title id="pf-t">Catch rate after the runner changed strategy, in Unreal</title><desc id="pf-d">The learning chaser climbs from about 13% to more than 80%. An identical frozen copy stays at about 13%.</desc>
 <line x1="70" x2="750" y1="372.0" y2="372.0" stroke="#d6dccf"/><text x="58" y="378.0" text-anchor="end" class="tick">0%</text><line x1="70" x2="750" y1="302.4" y2="302.4" stroke="#d6dccf"/><text x="58" y="308.4" text-anchor="end" class="tick">20%</text><line x1="70" x2="750" y1="232.8" y2="232.8" stroke="#d6dccf"/><text x="58" y="238.8" text-anchor="end" class="tick">40%</text><line x1="70" x2="750" y1="163.2" y2="163.2" stroke="#d6dccf"/><text x="58" y="169.2" text-anchor="end" class="tick">60%</text><line x1="70" x2="750" y1="93.6" y2="93.6" stroke="#d6dccf"/><text x="58" y="99.6" text-anchor="end" class="tick">80%</text><line x1="70" x2="750" y1="24.0" y2="24.0" stroke="#d6dccf"/><text x="58" y="30.0" text-anchor="end" class="tick">100%</text><text x="70.0" y="402" text-anchor="middle" class="tick">0</text><text x="231.9" y="402" text-anchor="middle" class="tick">5,000</text><text x="393.8" y="402" text-anchor="middle" class="tick">10,000</text><text x="555.7" y="402" text-anchor="middle" class="tick">15,000</text><text x="717.6" y="402" text-anchor="middle" class="tick">20,000</text>
-<text x="410" y="426" text-anchor="middle" class="axis-label">Moves played after the runner changed habit</text>
-<text transform="rotate(-90)" x="-198" y="16" text-anchor="middle" class="axis-label">Rounds won</text>
+<text x="410" y="426" text-anchor="middle" class="axis-label">Steps after the runner changed strategy</text>
+<text transform="rotate(-90)" x="-198" y="16" text-anchor="middle" class="axis-label">Catch rate</text>
 <line x1="70" x2="750" y1="326.8" y2="326.8" stroke="#b86a1f" stroke-width="3"/>
 <polyline points="70.0,326.8 100.9,271.1 129.9,281.5 160.0,267.6 184.1,267.6 215.0,274.6 243.0,302.4 271.7,205.0 304.1,215.4 327.5,194.5 355.3,218.9 382.2,79.7 408.2,163.2 434.6,187.6 461.4,114.5 486.8,72.7 510.5,104.0 531.1,37.9 554.4,41.4 575.9,100.6 601.2,76.2 624.9,51.8 643.4,72.7 661.8,55.3 679.4,44.9 697.6,41.4 721.7,34.4" fill="none" stroke="#00806b" stroke-width="3" stroke-linejoin="round"/>
 <text x="762" y="40.4" class="series" fill="#173d38"><tspan fill="#00806b">■</tspan> Learning</text>
 <text x="762" y="332.8" class="series" fill="#173d38"><tspan fill="#b86a1f">■</tspan> Frozen</text>
-</svg><figcaption>Measured inside Unreal Engine, scored on the same 100 starting positions every time.</figcaption></figure>
+</svg><figcaption>Measured inside Unreal Engine, evaluated on the same 100 starting positions every time.</figcaption></figure>
           <div class="side-facts">
-            <div><strong>3 of 3</strong><span>repeated runs recover, each from a different random start</span></div>
-            <div><strong>13% → 80%+</strong><span>rounds won against the new habit</span></div>
+            <div><strong>3 of 3</strong><span>runs recover, each with a different random seed</span></div>
+            <div><strong>13% → 80%+</strong><span>catch rate against the new strategy</span></div>
           </div>
         </div>
-        <aside class="speaker-notes" data-time="0:15">Same situation as the demo, measured properly. Green learns; orange is an identical copy with learning switched off, which is what a shipped character is today. Recovery took about 10,000 to 13,000 moves in the three runs.</aside>
+        <aside class="speaker-notes" data-time="0:15">Same situation as the demo, measured properly. Green learns; orange is an identical copy with learning switched off, which is what a deployed policy is today. Recovery took about 10,000 to 13,000 steps in the three runs.</aside>
       </section>
 
       <!-- ============ 2. BACKGROUND NPCs (1:45) ============ -->
-      <section class="slide dark divider problem-divider" id="background" aria-labelledby="background-heading" data-title="2 · Big crowds slow the game" data-section="Background NPCs">
+      <section class="slide dark divider problem-divider" id="background" aria-labelledby="background-heading" data-title="2 · Crowds don't scale" data-section="Background NPCs">
         <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>Problem 2 of 4</span></header>
-        <p class="eyebrow">Problem 2 · Big crowds slow the game</p>
+        <p class="eyebrow">Problem 2 · Crowds don't scale</p>
         <h2 id="background-heading">Background NPCs<span class="accent">.</span></h2>
-        <p class="intro">Thousands of characters deciding without slowing the game down.</p>
+        <p class="intro">Thousands of agents deciding without slowing the simulation down.</p>
         <p class="divider-time">Max Xu</p>
         <aside class="speaker-notes" data-time="0:05">Background team: check the names and the one-line promise.</aside>
       </section>
@@ -304,11 +304,11 @@
       </section>
 
       <!-- ============ 3. SHARED POLICY NPCs (1:45) ============ -->
-      <section class="slide dark divider problem-divider" id="shared" aria-labelledby="shared-heading" data-title="3 · Every role needs its own brain" data-section="Shared Policy NPCs">
+      <section class="slide dark divider problem-divider" id="shared" aria-labelledby="shared-heading" data-title="3 · One policy per role" data-section="Shared Policy NPCs">
         <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>Problem 3 of 4</span></header>
-        <p class="eyebrow">Problem 3 · Every role needs its own brain</p>
+        <p class="eyebrow">Problem 3 · One policy per role</p>
         <h2 id="shared-heading">Shared Policy NPCs<span class="accent">.</span></h2>
-        <p class="intro">One brain that gives every role its own behaviour.</p>
+        <p class="intro">One policy that gives every role its own behaviour.</p>
         <p class="divider-time">Clementine Yang · Hiu Yan (Jaela) Kwok</p>
         <aside class="speaker-notes" data-time="0:05">Shared Policy team: check the names and the one-line promise.</aside>
       </section>
@@ -329,11 +329,11 @@
       </section>
 
       <!-- ============ 4. EVENT NPCs (1:15) ============ -->
-      <section class="slide dark divider problem-divider" id="event" aria-labelledby="event-heading" data-title="4 · Characters think non-stop" data-section="Event NPCs">
+      <section class="slide dark divider problem-divider" id="event" aria-labelledby="event-heading" data-title="4 · Always deciding" data-section="Event NPCs">
         <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>Problem 4 of 4</span></header>
-        <p class="eyebrow">Problem 4 · Characters think non-stop</p>
+        <p class="eyebrow">Problem 4 · Always deciding</p>
         <h2 id="event-heading">Event NPCs<span class="accent">.</span></h2>
-        <p class="intro">Characters that decide only when something happens.</p>
+        <p class="intro">Agents that decide only when something happens.</p>
         <p class="divider-time">Prithvi Ajay</p>
         <aside class="speaker-notes" data-time="0:05">Event team: check the name and the one-line promise.</aside>
       </section>
@@ -344,8 +344,8 @@
           <span class="slot-owner">Event NPCs · 0:50</span>
           <h3 id="event-demo-heading">What changes, then the demo</h3>
           <ul>
-            <li>Before and after in one line each: deciding every moment vs. only when a game event fires</li>
-            <li>A recorded clip with captions, like slide 8: idle characters, an event, only the subscribed ones react</li>
+            <li>Before and after in one line each: deciding every step vs. only when an event fires</li>
+            <li>A recorded clip with captions, like slide 8: idle agents, an event, only the subscribed ones react</li>
             <li>Present only what runs today; the video must not promise unfinished work</li>
           </ul>
           <p class="slot-known">Existing clip: <code>../D4/assets/event-npc-demo.mp4</code>.</p>
@@ -359,7 +359,7 @@
           <span class="slot-owner">Event NPCs · 0:20</span>
           <h3 id="event-scenarios-heading">Everyday situations and errors</h3>
           <ul>
-            <li>Two or three "what happens when…" rows, like slide 10: a character stops listening to an event, an event nobody listens to</li>
+            <li>Two or three "what happens when…" rows, like slide 10: an agent stops listening to an event, an event nobody listens to</li>
           </ul>
         </div>
         <aside class="speaker-notes" data-time="0:20">Event team: replace this slot.</aside>
@@ -372,8 +372,8 @@
         <h2 id="get-it-heading">Free to download, ready to build on</h2>
         <div class="three-columns workflow">
           <div><span class="step-number">01</span><h3>Download</h3><p>The newest release on the project's GitHub page: one file that goes into any Unreal Engine 5.8 project.</p></div>
-          <div><span class="step-number">02</span><h3>Try the examples</h3><p>Each character type has a ready-made example project, including every demo in this video.</p></div>
-          <div><span class="step-number">03</span><h3>Keep building</h3><p>The README walks users through each character type; the maintainer guide is for AMD's developers.</p></div>
+          <div><span class="step-number">02</span><h3>Try the examples</h3><p>Each agent type has a ready-made example project, including every demo in this video.</p></div>
+          <div><span class="step-number">03</span><h3>Keep building</h3><p>The README walks users through each agent type; the maintainer guide is for AMD's developers.</p></div>
         </div>
         <div class="takeaway"><span>Where</span><p>github.com/csc301-2026-f/9-AMD-Advanced-NPCs</p></div>
         <aside class="speaker-notes" data-time="0:25">Short and concrete: where to get it, how to try it, where the guides are. Thank AMD by name.</aside>
@@ -382,7 +382,7 @@
       <section class="slide dark an-questions" id="thanks" aria-labelledby="thanks-heading" data-title="Thank you" data-section="Closing">
         <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>Team 9 · in partnership with AMD</span></header>
         <h2 id="thanks-heading">Thank you<span class="accent">.</span></h2>
-        <p class="an-statement">Four new kinds of game character, built into AMD Schola.</p>
+        <p class="an-statement">Four new kinds of learning agent, built into AMD Schola.</p>
         <div class="closing-links"><p>Adaptive · Background · Shared Policy · Event</p><p>Team 9 · University of Toronto</p></div>
         <aside class="speaker-notes" data-time="0:05">Hold for two seconds at the end of the recording.</aside>
       </section>
