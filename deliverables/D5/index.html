@@ -340,29 +340,40 @@
 
       <section class="slide" id="event-demo" aria-labelledby="event-demo-heading" data-title="Event: demo" data-section="Event NPCs">
         <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>4 · Event NPCs</span></header>
-        <div class="slot">
-          <span class="slot-owner">Event NPCs · 0:50</span>
-          <h3 id="event-demo-heading">What changes, then the demo</h3>
-          <ul>
-            <li>Before and after in one line each: deciding every step vs. only when an event fires</li>
-            <li>A recorded clip with captions, like slide 8: idle agents, an event, only the subscribed ones react</li>
-            <li>Present only what runs today; the video must not promise unfinished work</li>
-          </ul>
-          <p class="slot-known">Existing clip: <code>../D4/assets/event-npc-demo.mp4</code>.</p>
+        <p class="eyebrow">Gameplay demo · Arena Command</p>
+        <h2 id="event-demo-heading">Only the right robots react</h2>
+        <div class="clip-layout">
+          <figure class="clip">
+            <video controls muted playsinline preload="metadata" src="assets/event-npc-D5.mp4" aria-label="Arena Command demo: blue and orange robots respond to different gameplay events"></video>
+            <div class="clip-missing" aria-hidden="true"><span>Screen recording</span><strong>assets/event-npc-D5.mp4</strong><span>Arena Command · six robots · about 30 seconds</span></div>
+          </figure>
+          <ol class="clip-steps">
+            <li><span>0:00</span><p><b>Six robots, two events.</b> Blue listens for turns; orange for alarms.</p></li>
+            <li><span>0:01</span><p><b>Player turn ends.</b> The blue robots react.</p></li>
+            <li><span>0:07</span><p><b>Alarm triggers.</b> The orange robots react.</p></li>
+            <li><span>0:12</span><p><b>Blue 1 unsubscribes</b> and turns gray.</p></li>
+            <li><span>0:18</span><p><b>Next player turn:</b> only Blue 2 and 3 react.</p></li>
+            <li><span>0:24</span><p><b>Takeaway:</b> only the right robots react.</p></li>
+          </ol>
         </div>
-        <aside class="speaker-notes" data-time="0:50">Event team: replace this slot.</aside>
+        <div class="takeaway"><span>What changes</span><p><b>Before:</b> every robot decides every step. <b>Now:</b> only robots subscribed to an event decide when it happens.</p></div>
+        <aside class="speaker-notes" data-time="0:50">Introduce the problem briefly: games may ask every character to decide on every step, even when nothing has changed. In Arena Command, six robots listen for two kinds of events. Play the roughly 30-second recording: blue responds to a player turn at 0:01; orange responds to an alarm at 0:07; Blue 1 unsubscribes and turns gray at 0:12; on the next turn at 0:18, only Blue 2 and 3 respond; at 0:24, the final takeaway appears. Use the remaining time to explain that only subscribed NPCs make decisions when relevant events occur. Do not describe the scripted demonstration policy as a trained AI model.</aside>
       </section>
 
       <section class="slide" id="event-scenarios" aria-labelledby="event-scenarios-heading" data-title="Event: everyday situations" data-section="Event NPCs">
         <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>4 · Event NPCs</span></header>
-        <div class="slot">
-          <span class="slot-owner">Event NPCs · 0:20</span>
-          <h3 id="event-scenarios-heading">Everyday situations and errors</h3>
-          <ul>
-            <li>Two or three "what happens when…" rows, like slide 10: an agent stops listening to an event, an event nobody listens to</li>
-          </ul>
-        </div>
-        <aside class="speaker-notes" data-time="0:20">Event team: replace this slot.</aside>
+        <p class="eyebrow">Everyday situations</p>
+        <h2 id="event-scenarios-heading">What happens when…</h2>
+        <table class="comparison-table scenario-table">
+          <caption class="sr-only">Common Event NPC situations and their outcomes</caption>
+          <thead><tr><th scope="col" style="width:36%">Situation</th><th scope="col">What the developer sees</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">A robot stops listening to an event</th><td>It ignores future events of that type. Other subscribed robots continue responding.</td></tr>
+            <tr><th scope="row">An event has no listeners</th><td>No robot is asked to make a decision. Nothing extra needs to run.</td></tr>
+            <tr><th scope="row">The decision system is already busy</th><td>The event can be safely skipped instead of interrupting the simulation.</td></tr>
+          </tbody>
+        </table>
+        <aside class="speaker-notes" data-time="0:20">Event NPCs also handle common edge cases. A robot that unsubscribes stops responding, but the remaining listeners still react. Events with no subscribers cause no unnecessary decisions. If the decision system is busy, the event can be skipped safely without disrupting the game. This makes event-triggered behavior easier to control.</aside>
       </section>
 
       <!-- ============ CLOSING (0:30) ============ -->
