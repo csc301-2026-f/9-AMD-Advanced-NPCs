@@ -23,6 +23,9 @@ backends train the same code (see Docs/adr/0003).
 - **Basic: `BasicEnvironment` never updated `PositionX`.** `GetStatus` and
   `GetReward` read the environment's `PositionX`, which stayed 0 while the agent
   moved, so the goal and episode end could never trigger (reward was always the
-  -0.01 step penalty). Fix: `Step` and `Reset` set `PositionX` from the agent's
-  X location before `GetStatus`/`GetReward` run. Found by tracing per-step
-  observations vs. the environment variable (2026-12-06).
+  -0.01 step penalty). The placed agent (`basic_lildude`) moves only its actor
+  location; its own `PositionX` also stays 0. Fix: in `Step`, after `Act`, set
+  `PositionX` to `VisualActor` → `Get Actor Location` → X (the environment and
+  `StartX` are at 0, so location X is in `MinX`..`MaxX` units). `Reset` already
+  sets `PositionX = StartX`. Verified: random actions now finish 138 episodes per
+  5,000 steps, 60% at the goal (2026-12-07).
