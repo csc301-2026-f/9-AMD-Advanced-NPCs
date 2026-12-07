@@ -68,7 +68,7 @@ public:
     // Halved again from the terminal chase demo's own per-step pace (ChaseConfig.h: runner_speed
     // =1.0, chaser_max_speed=1.0) at the user's request for a slower, more watchable chase.
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ChaseDemo")
-    float ChaserMaxSpeed = 1.2f;
+    float ChaserMaxSpeed = 1.0f;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ChaseDemo")
     float RunnerSpeed = 0.6f;
@@ -107,7 +107,7 @@ public:
     float CatchFlashDuration = 0.3f;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ChaseDemo")
-    float CatchDistance = 5.0f;
+    float CatchDistance = 4.0f;
 
     /** Reward shaping lives here, not in the SAC profile (see docs/adr/0002, step 1 correction). */
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ChaseDemo")
@@ -135,10 +135,10 @@ public:
     /** Warm-up handover: the chaser's move blends from "head at the runner" to the network's action
      * between these update counts. Kept short so the network takes over within the first minute of play. */
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ChaseDemo")
-    int32 WarmupStartUpdates = 1000;
+    int32 WarmupStartUpdates = 0;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ChaseDemo")
-    int32 WarmupEndUpdates = 10000;
+    int32 WarmupEndUpdates = 0;
 
     /** Random wobble on warm-up moves so the learner sees varied actions. */
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ChaseDemo")
