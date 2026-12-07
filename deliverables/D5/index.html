@@ -310,22 +310,71 @@
         <h2 id="shared-heading">Shared Policy NPCs<span class="accent">.</span></h2>
         <p class="intro">One policy that gives every role its own behaviour.</p>
         <p class="divider-time">Clementine Yang · Hiu Yan (Jaela) Kwok</p>
-        <aside class="speaker-notes" data-time="0:05">Shared Policy team: check the names and the one-line promise.</aside>
+        <aside class="speaker-notes" data-time="0:05">Problem three: a team of bots with different jobs, run by one decision system.</aside>
       </section>
 
-      <section class="slide" id="shared-content" aria-labelledby="shared-content-heading" data-title="Shared Policy: slides" data-section="Shared Policy NPCs">
+      <section class="slide" id="shared-how" aria-labelledby="shared-how-heading" data-title="Shared Policy: what changes" data-section="Shared Policy NPCs">
         <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>3 · Shared Policy NPCs</span></header>
-        <div class="slot">
-          <span class="slot-owner">Shared Policy NPCs · 1:40</span>
-          <h3 id="shared-content-heading">Move your three slides here</h3>
-          <ul>
-            <li>Your deck in <code>deliverables/D5/shared-policy/</code> already covers the goal, the solution and the Lyra demo</li>
-            <li>Paste its three sections in place of this one, and copy the styles they need into <code>d5.css</code></li>
-            <li>Add one "what happens when…" slide for everyday situations and errors, like slide 10</li>
-          </ul>
-          <p class="slot-known">Your Lyra clip goes in <code>assets/</code>; keep its path relative to this page.</p>
+        <p class="eyebrow">What changes</p>
+        <h2 id="shared-how-heading">One shared system, a move for every bot</h2>
+        <div class="before-after shp-compare">
+          <div class="before">
+            <span class="ba-label">Without sharing</span>
+            <ul class="shp-lanes" aria-label="Each bot makes its own model call">
+              <li><span class="shp-bots"><b class="shp-bot">Bot 1 · patrol</b></span><i class="shp-arrow" aria-hidden="true"></i><span class="shp-model">Model call</span></li>
+              <li><span class="shp-bots"><b class="shp-bot is-chase">Bot 2 · chase</b></span><i class="shp-arrow" aria-hidden="true"></i><span class="shp-model">Model call</span></li>
+              <li><span class="shp-bots"><b class="shp-bot">Bot 3 · patrol</b></span><i class="shp-arrow" aria-hidden="true"></i><span class="shp-model">Model call</span></li>
+            </ul>
+            <p class="shp-count"><strong>3</strong> model calls</p>
+            <p class="shp-note">One per bot, and one more for every bot you add.</p>
+          </div>
+          <div class="after">
+            <span class="ba-label">With Shared Policy NPCs</span>
+            <ul class="shp-lanes" aria-label="Bots with the same behaviour share one model call">
+              <li><span class="shp-bots"><b class="shp-bot">Bot 1 · patrol</b><b class="shp-bot">Bot 3 · patrol</b></span><i class="shp-arrow" aria-hidden="true"></i><span class="shp-model">One call for both</span></li>
+              <li><span class="shp-bots"><b class="shp-bot is-chase">Bot 2 · chase</b></span><i class="shp-arrow" aria-hidden="true"></i><span class="shp-model">One call</span></li>
+            </ul>
+            <p class="shp-count"><strong>2</strong> model calls</p>
+            <p class="shp-note">Bots doing the same thing are answered together, and each still gets its own move.</p>
+          </div>
         </div>
-        <aside class="speaker-notes" data-time="1:40">Shared Policy team: replace this slot.</aside>
+        <div class="takeaway"><span>Key takeaway</span><p>The cost follows the number of behaviours, not the number of bots.</p></div>
+        <aside class="speaker-notes" data-time="0:35">Three bots in a shooter game: two patrolling, one chasing the player. Normally every bot asks its own decision model what to do next, so three bots means three questions, and each new bot adds another. Shared Policy groups the bots by what they're doing right now. The two patrollers are answered together and the chaser is answered separately: two questions instead of three, and every bot still gets its own move. The cost follows how many behaviours you have, not how many bots.</aside>
+      </section>
+
+      <section class="slide" id="shared-demo" aria-labelledby="shared-demo-heading" data-title="Shared Policy: demo" data-section="Shared Policy NPCs">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>3 · Shared Policy NPCs</span></header>
+        <p class="eyebrow">Demo · Lyra Starter Game</p>
+        <h2 id="shared-demo-heading">Bots switch behaviour while the game runs</h2>
+        <div class="clip-layout">
+          <figure class="clip">
+            <video controls muted playsinline preload="metadata" src="shared-policy/assets/lyra-shared-policy-demo.mp4" data-start="16" data-end="61" aria-label="Recording of three bots in Lyra Starter Game switching between patrolling and chasing"></video>
+            <div class="clip-missing" aria-hidden="true"><span>Screen recording</span><strong>shared-policy/assets/lyra-shared-policy-demo.mp4</strong><span>Lyra Starter Game · about 45 s</span></div>
+          </figure>
+          <ol class="clip-steps">
+            <li><span>0:00</span><p>Three computer-controlled bots in Lyra, a shooter game. The counter on the right shows what they are doing.</p></li>
+            <li><span>0:10</span><p>The bots change behaviour as the game runs. The counter flips between 2 patrolling and 1 chasing, and back.</p></li>
+            <li><span>0:25</span><p>Without sharing, three bots need three model calls. With it, two.</p></li>
+            <li><span>0:35</span><p>All three bots still get their own move. The behaviours themselves are kept deliberately simple.</p></li>
+          </ol>
+        </div>
+        <aside class="speaker-notes" data-time="0:45">Clip: shared-policy/assets/lyra-shared-policy-demo.mp4, played from 0:16 to 1:01 of the file (data-start and data-end on the video) so the raw log drawer is skipped. Start the clip, then: "This is the system running inside Lyra, a shooter game. Watch the counter on the right." Point to the PATROL and CHASE rows as they flip. Then point to the call counts: "Three bots would normally need three model calls. Shared Policy needs two." Close with the honest caveat: the behaviours here are timer-driven stand-ins and the models are not trained; what we are showing is how the decisions are shared. We verified the call counts, not speed.</aside>
+      </section>
+
+      <section class="slide" id="shared-scenarios" aria-labelledby="shared-scenarios-heading" data-title="Shared Policy: everyday situations" data-section="Shared Policy NPCs">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>3 · Shared Policy NPCs</span></header>
+        <p class="eyebrow">Everyday situations</p>
+        <h2 id="shared-scenarios-heading">What happens when…</h2>
+        <table class="comparison-table scenario-table"><caption class="sr-only">Common situations and how Shared Policy NPCs handle them</caption>
+          <thead><tr><th scope="col" style="width:36%">Situation</th><th scope="col">What the developer sees</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">A bot asks for a behaviour that doesn't exist</th><td>It patrols instead, and a warning names the bot and the behaviour. The other bots are unaffected.</td></tr>
+            <tr><th scope="row">A bot is defeated and a new one spawns</th><td>The next decision lets go of the old bot and picks up the new one. The others keep moving.</td></tr>
+            <tr><th scope="row">The decision model can't run</th><td>If it can't start, no bot is taken over and each keeps its normal behaviour. If one decision fails, none of its moves are applied, and the log says why.</td></tr>
+            <tr><th scope="row">You turn it off</th><td>Every bot is released and goes back to its usual behaviour.</td></tr>
+          </tbody>
+        </table>
+        <aside class="speaker-notes" data-time="0:20">If a bot asks for a behaviour that doesn't exist, it patrols and a warning is logged. A defeated bot's replacement is picked up automatically. If the model can't run, no bot is taken over. Switch it off, and every bot goes back to normal. [Each row is covered by the automated tests.]</aside>
       </section>
 
       <!-- ============ 4. EVENT NPCs (1:15) ============ -->
@@ -419,6 +468,17 @@
       const missing = () => video.closest(".clip").classList.add("is-missing");
       video.addEventListener("error", missing);
       if (video.error) missing();
+    });
+    // A clip with data-start / data-end plays only that part of its file: it opens on the start frame,
+    // snaps back to it when played from outside the range, and stops at the end. Clips without them are untouched.
+    document.querySelectorAll(".clip video[data-start]").forEach(video => {
+      const start = Number(video.dataset.start);
+      const end = Number(video.dataset.end) || Infinity;
+      const toStart = () => { video.currentTime = start; };
+      video.addEventListener("loadedmetadata", toStart);
+      if (video.readyState >= 1) toStart();
+      video.addEventListener("play", () => { if (video.currentTime < start || video.currentTime >= end) toStart(); });
+      video.addEventListener("timeupdate", () => { if (video.currentTime >= end) { video.pause(); toStart(); } });
     });
   </script>
 </body>
