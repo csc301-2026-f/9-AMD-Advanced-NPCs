@@ -150,3 +150,20 @@
 #shared-demo .clip video { object-fit: cover; object-position: 50% 26%; }
 /* A wider clip keeps the dashboard's counters readable; shorter captions keep the column inside the slide */
 #shared-demo .clip-layout { grid-template-columns: 920px 1fr; gap: 40px; }
+
+/* Shared Policy: five designs, implementation diagram and steps */
+.shp-designs { list-style: none; margin: 8px 0 16px; padding: 0; display: grid; gap: 8px; }
+.shp-designs li { display: grid; grid-template-columns: 52px 330px 1fr 290px; align-items: center; gap: 22px; padding: 9px 22px; background: var(--existing); border-left: 6px solid transparent; }
+.shp-designs li.is-chosen { background: var(--new); border-left-color: var(--new-edge); }
+.shp-letter { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--ink); color: var(--paper); font-size: 24px; font-weight: 600; }
+.is-chosen .shp-letter { background: var(--new-edge); }
+.shp-designs strong { font-size: 25px; font-weight: 600; }
+.shp-designs span { font-size: 22px; line-height: 1.35; color: var(--muted); }
+.shp-designs em { font-size: 20px; font-style: normal; font-weight: 600; text-align: right; color: var(--muted); }
+.shp-designs .is-chosen em { color: var(--new-edge); }
+.shp-diagram { display: block; width: 100%; height: auto; }
+.shp-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 24px; counter-reset: shp; }
+.shp-steps li { border-top: 2px solid var(--ink); padding-top: 14px; counter-increment: shp; }
+.shp-steps strong { display: block; font-size: 26px; font-weight: 600; margin-bottom: 6px; }
+.shp-steps strong::before { content: counter(shp) ". "; color: var(--new-edge); }
+.shp-steps span { display: block; font-size: 21px; line-height: 1.35; color: var(--muted); }
