@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Advanced Micro Devices, Inc. All Rights Reserved.
 #include "ChaseDemoGameMode.h"
+#include "Engine/StaticMesh.h"
 #include "ChaseDemoActor.h"
 #include "ChaseDemoHUD.h"
 #include "Spaces/BoxSpace.h"
@@ -447,6 +448,14 @@ bool AChaseDemoGameMode::StepChase()
 void AChaseDemoGameMode::RecordOutcome(bool bCaught)
 {
     RecentOutcomes.Add(bCaught);
+    // One line every ~5 s of play, so a run can be checked from the log as well as the HUD.
+    const double Now = FPlatformTime::Seconds();
+    if (Now - LastProgressLogSeconds >= 5.0)
+    {
+        LastProgressLogSeconds = Now;
+        UE_LOG(LogChaseDemo, Log, TEXT("Progress: episodes %d, catch rate %.0f%% (last %d), updates %lld, network control %.0f%%"),
+            State.EpisodesCompleted, 100.0f * GetRecentCatchRate(), RecentOutcomes.Num(), GetDisplayStats().Updates, 100.0f * PolicyControl);
+    }
     const int32 Excess = RecentOutcomes.Num() - FMath::Max(1, RecentWindowSize);
     if (Excess > 0)
     {

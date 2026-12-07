@@ -68,7 +68,7 @@ public:
     // Halved again from the terminal chase demo's own per-step pace (ChaseConfig.h: runner_speed
     // =1.0, chaser_max_speed=1.0) at the user's request for a slower, more watchable chase.
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ChaseDemo")
-    float ChaserMaxSpeed = 0.6Pf;
+    float ChaserMaxSpeed = 0.6f;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ChaseDemo")
     float RunnerSpeed = 0.6f;
@@ -116,6 +116,38 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ChaseDemo")
     int32 MaxEpisodeSteps = 300;
 
+    /** Rounds in the HUD's rolling catch rate. */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ChaseDemo")
+    int32 RecentWindowSize = 20;
+
+    /** Circle size of the chaser and runner, in board units. */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ChaseDemo")
+    float ActorDiameter = 5.0f;
+
+    /** How much of the screen the arena fills. */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ChaseDemo")
+    float ArenaScreenFraction = 0.85f;
+
+    /** Gradient updates per chase move (the D3 experiment used 8). */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ChaseDemo")
+    int32 GradientStepsPerMove = 8;
+
+    /** Warm-up handover: the chaser's move blends from "head at the runner" to the network's action
+     * between these update counts. Kept short so the network takes over within the first minute of play. */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ChaseDemo")
+    int32 WarmupStartUpdates = 300;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ChaseDemo")
+    int32 WarmupEndUpdates = 2000;
+
+    /** Random wobble on warm-up moves so the learner sees varied actions. */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ChaseDemo")
+    float WarmupNoise = 0.3f;
+
+    /** L toggles this; the chaser keeps acting while learning is frozen. */
+    UPROPERTY(BlueprintReadOnly, Category = "ChaseDemo")
+    bool bLearningFrozen = false;
+
     UPROPERTY(BlueprintReadOnly, Category = "ChaseDemo")
     FChaseDemoState State;
 
@@ -125,6 +157,19 @@ public:
 
     UFUNCTION(BlueprintPure, Category = "ChaseDemo")
     URLToolsNPCPolicy* GetPolicy() const { return Policy; }
+
+    UFUNCTION(BlueprintPure, Category = "ChaseDemo")
+    int32 GetRecentCount() const { return RecentOutcomes.Num(); }
+
+    UFUNCTION(BlueprintPure, Category = "ChaseDemo")
+    float GetRecentCatchRate() const;
+
+    /** 0..1: share of the chaser's move that comes from the network (1 after warm-up). */
+    UFUNCTION(BlueprintPure, Category = "ChaseDemo")
+    float GetPolicyControl() const { return PolicyControl; }
+
+    /** World point just right of the arena, where the HUD draws "CAUGHT!". */
+    FVector GetArenaRightEdgeWorld() const { return FVector(BoardSize + ActorDiameter * 0.5f, BoardSize * 0.5f, 0.0f); }
 
     /** True for CatchFlashDuration seconds after a catch -- the HUD uses this to draw the
      * "CAUGHT!" banner for exactly as long as the actors are flashing white.
@@ -162,6 +207,12 @@ private:
      * -- no Content/ asset needed.
      */
     void BuildArena();
+
+    /** Adds a round's outcome to the rolling catch-rate window. */
+    void RecordOutcome(bool bCaught);
+
+    /** Zooms the overview camera so the arena fills ArenaScreenFraction of the viewport. */
+    void FitCameraToViewport();
 
     UPROPERTY()
     TObjectPtr<URLToolsNPCPolicy> Policy;
@@ -201,4 +252,9 @@ private:
     // ResetEpisode is deferred until it reaches zero (see Tick), so the catch is actually visible
     // for one real-time window instead of resetting in the same frame it occurred.
     float CatchFlashTimeRemaining = 0.0f;
+
+    TArray<bool> RecentOutcomes;
+    float PolicyControl = 0.0f;
+    FRandomStream WarmupRng;
+    double LastProgressLogSeconds = 0.0;
 };
