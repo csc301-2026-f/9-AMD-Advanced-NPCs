@@ -14,7 +14,9 @@ param(
     [string[]]$ExtraArgs = @(),
     # Demo mode: render in a 1280x720 window instead of headless. Still uses the fixed 60 fps timestep, so the
     # game runs as fast as it can render (time-lapse), which makes learning visible within a few minutes.
-    [switch]$Watch
+    [switch]$Watch,
+    # Override the game's default map, e.g. /Game/Examples/MazeSolver/Maps/MazeSolverVecTrain (16 mazes, one learner).
+    [string]$Map
 )
 $ErrorActionPreference = 'Stop'
 
@@ -48,7 +50,7 @@ $csv = Join-Path $outDir "seed$Seed.csv"
 $log = Join-Path $outDir "seed$Seed.log"
 
 # Fixed 60 Hz game clock, uncapped wall clock, no rendering (the partner's "lock fps" setup).
-$common = @($project, $g.Map, '-game', '-nullrhi', '-nosound', '-unattended', '-benchmark', '-fixedtimestep', '-fps=60', "-abslog=$log")
+$common = @($project, $(if ($Map) { $Map } else { $g.Map }), '-game', '-nullrhi', '-nosound', '-unattended', '-benchmark', '-fixedtimestep', '-fps=60', "-abslog=$log")
 if ($Watch) { $common = @($common | Where-Object { $_ -ne '-nullrhi' }) + @('-windowed', '-ResX=1280', '-ResY=720') }
 $editor = Join-Path $EnginePath 'Engine/Binaries/Win64/UnrealEditor-Cmd.exe'
 if ($Watch) { $editor = Join-Path $EnginePath 'Engine/Binaries/Win64/UnrealEditor.exe' } # -Cmd has no window

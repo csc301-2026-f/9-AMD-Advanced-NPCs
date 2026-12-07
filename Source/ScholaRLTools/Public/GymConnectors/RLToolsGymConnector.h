@@ -144,6 +144,9 @@ private:
     double LearnerWaitSeconds = 0.0;
     FGuid CheckpointOperation;
     bool bCheckpointLoaded = false;
+    /** Order this connector was initialized in this process. Vectorized maps run one connector per environment;
+     * instance 0 owns the shared learner's checkpoint and the others write numbered CSVs. */
+    int32 InstanceIndex = 0;
     /** Starts (once) or polls the checkpoint operation; true when finished, with bOk set. */
     bool PollCheckpoint(bool bSave, bool& bOk);
     int64 LogEvery = 5000;

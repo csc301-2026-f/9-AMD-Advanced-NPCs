@@ -82,9 +82,23 @@ FString URLToolsGymConnector::ProfileFor(const FString& AgentId) const
     return DefaultProfile;
 }
 
+namespace
+{
+    int32 GConnectorInstances = 0;      // connectors initialized in this process (game thread only)
+    bool GSharedCheckpointLoaded = false; // instance 0 finished loading the shared learner
+    TWeakObjectPtr<UWorld> GConnectorWorld; // counters restart for each world (each editor Play session)
+}
+
 void URLToolsGymConnector::Init(const FTrainingDefinition& Definitions)
 {
     ApplyCommandLine();
+    if (GConnectorWorld.Get() != GetWorld())
+    {
+        GConnectorWorld = GetWorld();
+        GConnectorInstances = 0;
+        GSharedCheckpointLoaded = false;
+    }
+    InstanceIndex = GConnectorInstances++;
     Random.Initialize(Settings.Seed);
     Slots.Reset();
     Policies.Reset();
@@ -140,6 +154,8 @@ void URLToolsGymConnector::Init(const FTrainingDefinition& Definitions)
 
     if (!CsvPath.IsEmpty())
     {
+        if (InstanceIndex > 0)
+            CsvPath = FPaths::Combine(FPaths::GetPath(CsvPath), FString::Printf(TEXT("%s_%d.csv"), *FPaths::GetBaseFilename(CsvPath), InstanceIndex));
         IFileManager::Get().MakeDirectory(*FPaths::GetPath(CsvPath), true);
         Csv.Reset(IFileManager::Get().CreateFileWriter(*CsvPath));
         if (Csv) WriteLine(*Csv, TEXT("env_steps,wall_seconds,gradient_updates,episode,env,agent,episode_reward,episode_length,terminated,truncated,waiting_frames"));
@@ -159,12 +175,15 @@ bool URLToolsGymConnector::CheckForStart()
             return false;
         }
     }
-    if (!bRandomActions && !LoadCheckpointPath.IsEmpty() && !bCheckpointLoaded)
+    if (!bRandomActions && !LoadCheckpointPath.IsEmpty() && InstanceIndex > 0 && !GSharedCheckpointLoaded)
+        return false; // the learner is shared; wait for instance 0 to load it
+    if (!bRandomActions && !LoadCheckpointPath.IsEmpty() && InstanceIndex == 0 && !bCheckpointLoaded)
     {
         bool bOk = false;
         if (!PollCheckpoint(false, bOk)) return false;
         if (!bOk) { Fail(TEXT("Could not load checkpoint ") + LoadCheckpointPath); return false; }
         bCheckpointLoaded = true;
+        GSharedCheckpointLoaded = true;
         UE_LOGFMT(LogRLToolsGymConnector, Log, "Loaded checkpoint {0}.", LoadCheckpointPath);
         return false; // loading starts a new learner session; start once the policies report Ready again
     }
@@ -185,7 +204,7 @@ FTrainingStateUpdate* URLToolsGymConnector::ResolveEnvironmentStateUpdate()
     }
     if (MaxEnvSteps > 0 && EnvSteps >= MaxEnvSteps)
     {
-        if (!bRandomActions && !SaveCheckpointPath.IsEmpty())
+        if (!bRandomActions && !SaveCheckpointPath.IsEmpty() && InstanceIndex == 0)
         {
             bool bOk = false;
             if (!PollCheckpoint(true, bOk)) return nullptr; // keep ticking until the save finishes
