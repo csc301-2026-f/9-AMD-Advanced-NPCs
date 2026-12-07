@@ -130,10 +130,31 @@ void URLToolsGymConnector::Init(const FTrainingDefinition& Definitions)
 
             if (bRandomActions) continue;
 
+            if (Slot.Profile.IsEmpty())
+            {
+                // No profile set (e.g. the Connector was just re-picked in Details): use the compiled
+                // profile whose sizes match this agent, preferring PPO, then SAC, then TD3.
+                for (const ERLToolsAlgorithm Candidate : { ERLToolsAlgorithm::PPO, ERLToolsAlgorithm::SAC, ERLToolsAlgorithm::TD3 })
+                {
+                    for (const FRLToolsConfiguration& Config : URLToolsNPCPolicy::GetAvailableConfigurations(Candidate))
+                    {
+                        if (Config.Observations == Slot.Translator->GetFlatObservationCount() && Config.Actions == Slot.Translator->GetFlatActionCount())
+                        {
+                            Slot.Profile = Config.Id;
+                            break;
+                        }
+                    }
+                    if (!Slot.Profile.IsEmpty()) break;
+                }
+                if (!Slot.Profile.IsEmpty())
+                    UE_LOGFMT(LogRLToolsGymConnector, Log, "Agent {0}: no profile set; using '{1}', which matches its {2} observations and {3} actions.",
+                        AgentId, Slot.Profile, Slot.Translator->GetFlatObservationCount(), Slot.Translator->GetFlatActionCount());
+            }
+
             ERLToolsAlgorithm Algorithm;
             if (!ParseAlgorithm(Slot.Profile, Algorithm))
             {
-                Fail(FString::Printf(TEXT("Agent %s has no usable profile ('%s'); pass -RLToolsProfile=<algo>/project/<name>."), *AgentId, *Slot.Profile));
+                Fail(FString::Printf(TEXT("Agent %s has no usable profile ('%s'); set Default Profile on the connector (e.g. ppo/project/basic-ppo) or pass -RLToolsProfile=<algo>/project/<name>."), *AgentId, *Slot.Profile));
                 return;
             }
             URLToolsNPCPolicy* Policy = NewObject<URLToolsNPCPolicy>(GetOuter());
