@@ -129,6 +129,83 @@
 				"normalizeAdvantage": true,
 				"learnActionStd": true
 			}
+		},
+		{
+			"name": "basic-sac",
+			"source": "/Game/ScholaGeneration/basic-sac",
+			"algorithm": "SAC",
+			"observations": 1,
+			"actions": 3,
+			"network": {
+				"actorHiddenWidth": 64,
+				"criticHiddenWidth": 64,
+				"actorLayers": 3,
+				"criticLayers": 3,
+				"actorActivation": "ReLU",
+				"criticActivation": "ReLU"
+			},
+			"batchSize": 64,
+			"replayCapacity": 10000,
+			"parameters": {
+				"discount": 0.99,
+				"targetTau": 0.005,
+				"actorInterval": 1,
+				"targetInterval": 1,
+				"entropyCoefficient": 1.0,
+				"adaptiveEntropy": true
+			}
+		},
+		{
+			"name": "basic-ppo-fast",
+			"source": "/Game/ScholaGeneration/basic-ppo-fast",
+			"algorithm": "PPO",
+			"observations": 1,
+			"actions": 3,
+			"network": {
+				"actorHiddenWidth": 64,
+				"criticHiddenWidth": 64,
+				"actorLayers": 3,
+				"criticLayers": 3,
+				"actorActivation": "Tanh",
+				"criticActivation": "Tanh"
+			},
+			"batchSize": 32,
+			"rolloutLength": 128,
+			"parameters": {
+				"discount": 0.99,
+				"ppoClip": 0.2,
+				"gae": 0.95,
+				"ppoEntropyCoefficient": 0.0,
+				"initialActionStd": 1.0,
+				"normalizeAdvantage": true,
+				"learnActionStd": true
+			}
+		},
+		{
+			"name": "basic-ppo-fast64",
+			"source": "/Game/ScholaGeneration/basic-ppo-fast64",
+			"algorithm": "PPO",
+			"observations": 1,
+			"actions": 3,
+			"network": {
+				"actorHiddenWidth": 64,
+				"criticHiddenWidth": 64,
+				"actorLayers": 3,
+				"criticLayers": 3,
+				"actorActivation": "Tanh",
+				"criticActivation": "Tanh"
+			},
+			"batchSize": 32,
+			"rolloutLength": 64,
+			"parameters": {
+				"discount": 0.99,
+				"ppoClip": 0.2,
+				"gae": 0.95,
+				"ppoEntropyCoefficient": 0.0,
+				"initialActionStd": 1.0,
+				"normalizeAdvantage": true,
+				"learnActionStd": true
+			}
 		}
 	]
 }

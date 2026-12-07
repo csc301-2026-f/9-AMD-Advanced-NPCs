@@ -70,6 +70,26 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Schola|RLtools|Benchmark", meta = (ClampMin = "0"))
     int64 MaxEnvSteps = 0;
 
+    /** Demo pacing: slow for the first DemoIntroSeconds (untrained behavior is visible), then full speed while
+     * learning, then slow again once 19 of the last 20 episodes ended with positive reward. Sets t.MaxFPS. */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Schola|RLtools|Demo")
+    bool bDemoPacing = false;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Schola|RLtools|Demo", meta = (EditCondition = "bDemoPacing"))
+    float DemoIntroSeconds = 4.0f;
+
+    /** An episode counts as solved when its return is at least this (Basic: goal = ~0.95, left end = ~0.05). */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Schola|RLtools|Demo", meta = (EditCondition = "bDemoPacing"))
+    float DemoSolvedReturn = 0.5f;
+
+    /** ...and the last 20 episodes must average at most this many steps (Basic's shortest path is 5). */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Schola|RLtools|Demo", meta = (EditCondition = "bDemoPacing"))
+    float DemoMaxMeanLength = 7.0f;
+
+    /** Frames (= agent steps) per second while slowed down. */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Schola|RLtools|Demo", meta = (EditCondition = "bDemoPacing"))
+    float DemoSlowFps = 6.0f;
+
     /** Demo support: save the trained learner here when MaxEnvSteps is reached (-RLToolsSaveCheckpoint=). */
     UPROPERTY(EditAnywhere, Category = "Schola|RLtools")
     FString SaveCheckpointPath;
@@ -147,6 +167,11 @@ private:
     /** Order this connector was initialized in this process. Vectorized maps run one connector per environment;
      * instance 0 owns the shared learner's checkpoint and the others write numbered CSVs. */
     int32 InstanceIndex = 0;
+    TArray<bool> RecentWins;
+    TArray<int32> RecentLengths;
+    bool bDemoLearned = false;
+    float AppliedMaxFps = -1.0f;
+    void UpdateDemoPacing();
     /** Starts (once) or polls the checkpoint operation; true when finished, with bOk set. */
     bool PollCheckpoint(bool bSave, bool& bOk);
     int64 LogEvery = 5000;

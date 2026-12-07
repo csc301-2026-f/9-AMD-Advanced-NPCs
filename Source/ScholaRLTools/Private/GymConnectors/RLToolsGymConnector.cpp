@@ -7,6 +7,7 @@
 #include "HAL/PlatformTime.h"
 #include "HAL/PlatformProcess.h"
 #include "Misc/ScopeExit.h"
+#include "HAL/IConsoleManager.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
@@ -238,6 +239,7 @@ FTrainingStateUpdate* URLToolsGymConnector::ResolveEnvironmentStateUpdate()
         UKismetSystemLibrary::QuitGame(GetWorld(), nullptr, EQuitPreference::Quit, false);
         return &Update;
     }
+    UpdateDemoPacing();
     if (bResetRequested)
     {
         bResetRequested = false;
@@ -406,6 +408,12 @@ void URLToolsGymConnector::CloseInterval(FAgentSlot& Slot, const FAgentState& St
 
 void URLToolsGymConnector::RecordEpisode(const FAgentSlot& Slot, bool bTerminated, bool bTruncated)
 {
+    if (bDemoPacing)
+    {
+        RecentWins.Add(bTerminated && Slot.EpisodeReturn >= DemoSolvedReturn);
+        RecentLengths.Add(Slot.EpisodeLength);
+        if (RecentWins.Num() > 20) { RecentWins.RemoveAt(0); RecentLengths.RemoveAt(0); }
+    }
     ++Episodes;
     if (!Csv) return;
     int64 Updates = 0;
@@ -492,6 +500,31 @@ bool URLToolsGymConnector::PollCheckpoint(bool bSave, bool& bOk)
     bOk = Result.Status == EAdaptiveOperationStatus::Succeeded;
     CheckpointOperation.Invalidate();
     return true;
+}
+
+void URLToolsGymConnector::UpdateDemoPacing()
+{
+    if (!bDemoPacing || InstanceIndex != 0) return;
+    if (!bDemoLearned && RecentWins.Num() >= 20)
+    {
+        int32 Wins = 0, Steps = 0;
+        for (const bool bWin : RecentWins) Wins += bWin ? 1 : 0;
+        for (const int32 Length : RecentLengths) Steps += Length;
+        if (Wins >= 20 && Steps <= DemoMaxMeanLength * RecentLengths.Num())
+        {
+            bDemoLearned = true;
+            UE_LOGFMT(LogRLToolsGymConnector, Log, "Learned: {0} of the last 20 episodes reached the goal (mean length within target) after {1} steps ({2} s); slowing down to show it.",
+                Wins, EnvSteps, FPlatformTime::Seconds() - StartSeconds);
+        }
+    }
+    const bool bSlow = bDemoLearned || FPlatformTime::Seconds() - StartSeconds < DemoIntroSeconds;
+    const float Target = bSlow ? FMath::Max(1.0f, DemoSlowFps) : 0.0f;
+    if (Target != AppliedMaxFps)
+    {
+        AppliedMaxFps = Target;
+        if (IConsoleVariable* MaxFps = IConsoleManager::Get().FindConsoleVariable(TEXT("t.MaxFPS")))
+            MaxFps->Set(Target, ECVF_SetByCode);
+    }
 }
 
 bool URLToolsGymConnector::LearnersCaughtUp() const
