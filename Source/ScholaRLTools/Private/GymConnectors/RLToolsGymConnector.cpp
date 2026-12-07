@@ -65,6 +65,8 @@ void URLToolsGymConnector::ApplyCommandLine()
     if (FParse::Param(Cmd, TEXT("RLToolsAsync"))) bSynchronousLearning = false;
     FParse::Value(Cmd, TEXT("BenchmarkCsv="), CsvPath);
     FParse::Value(Cmd, TEXT("BenchmarkMaxSteps="), MaxEnvSteps);
+    FParse::Value(Cmd, TEXT("RLToolsSaveCheckpoint="), SaveCheckpointPath);
+    FParse::Value(Cmd, TEXT("RLToolsLoadCheckpoint="), LoadCheckpointPath);
     FParse::Value(Cmd, TEXT("BenchmarkLogEvery="), LogEvery);
     LogEvery = FMath::Max<int64>(1, LogEvery);
 }
@@ -157,6 +159,15 @@ bool URLToolsGymConnector::CheckForStart()
             return false;
         }
     }
+    if (!bRandomActions && !LoadCheckpointPath.IsEmpty() && !bCheckpointLoaded)
+    {
+        bool bOk = false;
+        if (!PollCheckpoint(false, bOk)) return false;
+        if (!bOk) { Fail(TEXT("Could not load checkpoint ") + LoadCheckpointPath); return false; }
+        bCheckpointLoaded = true;
+        UE_LOGFMT(LogRLToolsGymConnector, Log, "Loaded checkpoint {0}.", LoadCheckpointPath);
+        return false; // loading starts a new learner session; start once the policies report Ready again
+    }
     StartSeconds = FPlatformTime::Seconds();
     bResetRequested = true;
     SetStatus(EConnectorStatus::Running);
@@ -174,6 +185,14 @@ FTrainingStateUpdate* URLToolsGymConnector::ResolveEnvironmentStateUpdate()
     }
     if (MaxEnvSteps > 0 && EnvSteps >= MaxEnvSteps)
     {
+        if (!bRandomActions && !SaveCheckpointPath.IsEmpty())
+        {
+            bool bOk = false;
+            if (!PollCheckpoint(true, bOk)) return nullptr; // keep ticking until the save finishes
+            if (bOk) UE_LOGFMT(LogRLToolsGymConnector, Log, "Saved checkpoint {0}.", SaveCheckpointPath);
+            else UE_LOGFMT(LogRLToolsGymConnector, Error, "Could not save checkpoint {0}.", SaveCheckpointPath);
+            SaveCheckpointPath.Empty();
+        }
         UE_LOGFMT(LogRLToolsGymConnector, Log, "Reached {0} env steps; closing.", EnvSteps);
         Update.Status = EConnectorStatusUpdate::CLOSED;
         UKismetSystemLibrary::QuitGame(GetWorld(), nullptr, EQuitPreference::Quit, false);
@@ -406,6 +425,33 @@ void URLToolsGymConnector::SubmitStateWithInitialState(const FTrainingState& Sta
     }
     // Environments that finished were reset in the same step; their agents start fresh episodes.
     SubmitInitialState(Initial);
+}
+
+bool URLToolsGymConnector::PollCheckpoint(bool bSave, bool& bOk)
+{
+    // One learner per profile; the demo games use a single profile, so the first policy holds the whole learner.
+    URLToolsNPCPolicy* Policy = Policies.Num() > 0 ? Policies[0].Get() : nullptr;
+    if (!Policy) { bOk = false; return true; }
+    if (!CheckpointOperation.IsValid())
+    {
+        const FAdaptiveOperationResult Started = bSave
+            ? Policy->SaveCheckpoint(SaveCheckpointPath, ERLToolsCheckpointMode::TrainingState)
+            : Policy->LoadCheckpoint(LoadCheckpointPath);
+        if (Started.Status != EAdaptiveOperationStatus::Pending && Started.Status != EAdaptiveOperationStatus::Succeeded)
+        {
+            UE_LOGFMT(LogRLToolsGymConnector, Error, "Checkpoint {0} refused: {1}", bSave ? TEXT("save") : TEXT("load"), Started.Diagnostic);
+            bOk = false;
+            return true;
+        }
+        CheckpointOperation = Started.OperationId;
+    }
+    const FAdaptiveOperationResult Result = Policy->GetOperationResult(CheckpointOperation);
+    if (Result.Status == EAdaptiveOperationStatus::Pending) return false;
+    if (Result.Status != EAdaptiveOperationStatus::Succeeded)
+        UE_LOGFMT(LogRLToolsGymConnector, Error, "Checkpoint {0} failed: {1}", bSave ? TEXT("save") : TEXT("load"), Result.Diagnostic);
+    bOk = Result.Status == EAdaptiveOperationStatus::Succeeded;
+    CheckpointOperation.Invalidate();
+    return true;
 }
 
 bool URLToolsGymConnector::LearnersCaughtUp() const

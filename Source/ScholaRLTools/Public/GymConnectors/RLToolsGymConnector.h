@@ -70,6 +70,14 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Schola|RLtools|Benchmark", meta = (ClampMin = "0"))
     int64 MaxEnvSteps = 0;
 
+    /** Demo support: save the trained learner here when MaxEnvSteps is reached (-RLToolsSaveCheckpoint=). */
+    UPROPERTY(EditAnywhere, Category = "Schola|RLtools")
+    FString SaveCheckpointPath;
+
+    /** Demo support: load this checkpoint before the first step (-RLToolsLoadCheckpoint=). */
+    UPROPERTY(EditAnywhere, Category = "Schola|RLtools")
+    FString LoadCheckpointPath;
+
     UFUNCTION(BlueprintPure, Category = "Schola|RLtools|Benchmark")
     int64 GetEnvSteps() const { return EnvSteps; }
 
@@ -134,6 +142,10 @@ private:
     int64 WaitingFrames = 0;
     double WindowReward = 0.0;
     double LearnerWaitSeconds = 0.0;
+    FGuid CheckpointOperation;
+    bool bCheckpointLoaded = false;
+    /** Starts (once) or polls the checkpoint operation; true when finished, with bOk set. */
+    bool PollCheckpoint(bool bSave, bool& bOk);
     int64 LogEvery = 5000;
     int64 WindowTransitions = 0;
     void LogProgress();
