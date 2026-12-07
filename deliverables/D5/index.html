@@ -14,7 +14,7 @@
     <div id="stage">
       <!-- Recorded video, under 10 minutes. Audience: non-technical (an executive or a potential customer).
            Show what works today; never mention deliverables, user stories, sprints or future features.
-           data-time is the narration budget (N shows it). Budgets total 9:35.
+           data-time is the narration budget (N shows it). Budgets total 9:40.
            Slides with class "slot" belong to a subteam: replace the slot, keep the id and budget. -->
 
       <!-- ============ INTRODUCTION (2:00) ============ -->
@@ -303,7 +303,7 @@
         <aside class="speaker-notes" data-time="0:20">Background team: replace this slot.</aside>
       </section>
 
-      <!-- ============ 3. SHARED POLICY NPCs (2:00) ============ -->
+      <!-- ============ 3. SHARED POLICY NPCs (2:05) ============ -->
       <section class="slide dark divider problem-divider" id="shared" aria-labelledby="shared-heading" data-title="3 · One policy per role" data-section="Shared Policy NPCs">
         <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>Problem 3 of 4</span></header>
         <p class="eyebrow">Problem 3 · One policy per role</p>
@@ -339,7 +339,7 @@
           </div>
         </div>
         <div class="takeaway"><span>Key takeaway</span><p>The cost follows the number of behaviours, not the number of bots.</p></div>
-        <aside class="speaker-notes" data-time="0:20">Games have teams of characters with different jobs. Normally each one asks its own decision model what to do, so cost grows with every character. Shared Policy groups them by current behaviour: patrollers are answered together, the chaser alone. Two calls, not three, and every bot still gets its own move. [Who it is for: game developers who want many differently-behaving characters without one model call each.]</aside>
+        <aside class="speaker-notes" data-time="0:25">Shared Policy NPCs let a team of characters with different jobs be driven by one shared decision system instead of one model each. Bots are grouped by what they're doing right now, so two patrollers cost one call and the chaser one more: two calls instead of three, and every bot still gets its own move.</aside>
       </section>
 
       <section class="slide" id="shared-designs" aria-labelledby="shared-designs-heading" data-title="Shared Policy: five designs" data-section="Shared Policy NPCs">
@@ -354,7 +354,7 @@
           <li><b class="shp-letter">E</b><strong>Shared first stage</strong><span>A common first stage runs once, then each group runs its own second stage.</span><em>Extra hand-offs</em></li>
         </ol>
         <div class="takeaway"><span>Key takeaway</span><p>Each design had to match the baseline's decisions before we timed it.</p></div>
-        <aside class="speaker-notes" data-time="0:15">We tested five designs. Each had to match the baseline's decisions first. A asks every behaviour's model about every bot. C runs only the matching model for each group. D and E are cleverer variations. [A is the baseline. B was measured as the same work as A. D is the design AMD's feedback favoured, and it works in Unreal. E matched A in our checks but was not timed.]</aside>
+        <aside class="speaker-notes" data-time="0:15">We tested five designs for sharing the work, and each had to match the baseline's decisions before we timed it. A asks every behaviour's model about every bot, while C runs only the matching model for each group.</aside>
       </section>
 
       <section class="slide" id="shared-results" aria-labelledby="shared-results-heading" data-title="Shared Policy: benchmark results" data-section="Shared Policy NPCs">
@@ -391,7 +391,7 @@
             <div><strong>1.1–2.1×</strong><span>the cost: bigger model files, since each behaviour has its own</span></div>
           </div>
         </div>
-        <aside class="speaker-notes" data-time="0:20">C took less time than the baseline in all sixty-four setups we timed, and made the same decisions in every run. With sixteen behaviours, it needed about a third less time. The cost is bigger model files. In Unreal, D also worked but was no faster, so we built C. [Scope: a Python benchmark of the decision step only, on one Mac, using synthetic models. The Unreal comparison of C and D is 48 reports and microsecond-scale differences.]</aside>
+        <aside class="speaker-notes" data-time="0:20">C was faster than the baseline in all 64 setups we timed and made the same decisions in every run, taking about a third less time at 16 behaviours. The cost is bigger model files, and in Unreal the conditional design D worked but was no faster, so we built C.</aside>
       </section>
 
       <section class="slide" id="shared-build" aria-labelledby="shared-build-heading" data-title="Shared Policy: how it is built" data-section="Shared Policy NPCs">
@@ -436,7 +436,7 @@
             <li><strong>Regrouped every decision</strong><span>A bot that changes behaviour is moved to the right group next time.</span></li>
           </ol>
         </div>
-        <aside class="speaker-notes" data-time="0:15">In the game, each bot says which behaviour it's in. On every decision, the system groups bots by behaviour, calls each group's model once, and hands every bot back its own move. [Plain-language version of Architecture C. Names if asked: SharedPolicyNPCManager runs the loop, the per-behaviour policy is the NNE ONNX models, and the console command is Schola.SharedPolicyNPC.Start.]</aside>
+        <aside class="speaker-notes" data-time="0:15">Each bot names its behaviour, the system groups bots by behaviour, calls each group's model once, and hands every bot back its own move. A bot that changes behaviour is simply regrouped on the next decision.</aside>
       </section>
 
       <section class="slide" id="shared-demo" aria-labelledby="shared-demo-heading" data-title="Shared Policy: demo" data-section="Shared Policy NPCs">
@@ -471,7 +471,7 @@
             <tr><th scope="row">You turn it off</th><td>Every bot is released and goes back to its usual behaviour.</td></tr>
           </tbody>
         </table>
-        <aside class="speaker-notes" data-time="0:20">Ask for a behaviour that doesn't exist, and the bot patrols with a warning. A defeated bot's replacement is picked up automatically. If the model can't run, no bot is taken over. Turn it off, and every bot goes back to normal. [Each row is covered by the automated tests.]</aside>
+        <aside class="speaker-notes" data-time="0:20">Bad input is handled safely: an unknown behaviour falls back to patrol with a warning, and if the model can't run, no bot is taken over. A defeated bot's replacement is picked up automatically, and turning it off releases every bot.</aside>
       </section>
 
       <!-- ============ 4. EVENT NPCs (1:15) ============ -->
