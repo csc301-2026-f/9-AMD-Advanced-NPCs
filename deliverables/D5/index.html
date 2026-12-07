@@ -310,7 +310,7 @@
         <h2 id="shared-heading">Shared Policy NPCs<span class="accent">.</span></h2>
         <p class="intro">One policy that gives every role its own behaviour.</p>
         <p class="divider-time">Clementine Yang · Hiu Yan (Jaela) Kwok</p>
-        <aside class="speaker-notes" data-time="0:05">Problem three: a team of characters with different jobs, sharing one AI.</aside>
+        <aside class="speaker-notes" data-time="0:05">Problem three: a team of NPCs with different jobs, run by one shared model.</aside>
       </section>
 
       <section class="slide" id="shared-how" aria-labelledby="shared-how-heading" data-title="Shared Policy: what it does" data-section="Shared Policy NPCs">
@@ -339,7 +339,7 @@
           </div>
         </div>
         <div class="takeaway"><span>Key takeaway</span><p>The cost follows the number of behaviours, not the number of bots.</p></div>
-        <aside class="speaker-notes" data-time="0:25">Each NPC asks a trained model what to do next, which is called inference. Each question is one model call, so more NPCs means more calls. Shared Policy NPCs let NPCs with the same job, or behaviour, like patrolling, share one call: these three bots need two instead of three, and each still moves on its own.</aside>
+        <aside class="speaker-notes" data-time="0:25">Normally, each NPC queries a trained model for its next move at inference time, so cost grows with every NPC. Shared Policy NPCs group NPCs that share a behaviour, such as patrolling, into one model call. Here, three bots need two calls instead of three, and each still gets its own move.</aside>
       </section>
 
       <section class="slide" id="shared-designs" aria-labelledby="shared-designs-heading" data-title="Shared Policy: five designs" data-section="Shared Policy NPCs">
@@ -354,7 +354,7 @@
           <li><b class="shp-letter">E</b><strong>Shared first stage</strong><span>A common first stage runs once, then each group runs its own second stage.</span><em>Extra hand-offs</em></li>
         </ol>
         <div class="takeaway"><span>Key takeaway</span><p>Each design had to match the baseline's decisions before we timed it.</p></div>
-        <aside class="speaker-notes" data-time="0:15">We tested five ways to build this; the simple one, A, asks every AI about every bot, while our choice, C, asks only the matching AI for each group.</aside>
+        <aside class="speaker-notes" data-time="0:15">We tested five ways to build this. The simple one, A, runs every behaviour's model on every bot, while our choice, C, runs only the matching model for each group.</aside>
       </section>
 
       <section class="slide" id="shared-results" aria-labelledby="shared-results-heading" data-title="Shared Policy: benchmark results" data-section="Shared Policy NPCs">
@@ -471,7 +471,7 @@
             <tr><th scope="row">You turn it off</th><td>Every bot is released and goes back to its usual behaviour.</td></tr>
           </tbody>
         </table>
-        <aside class="speaker-notes" data-time="0:20">Everyday problems are handled safely: an unknown behaviour falls back to patrolling with a warning, and if the AI can't run, no bot is taken over. A defeated bot's replacement is picked up automatically, and turning it off hands every bot back to normal.</aside>
+        <aside class="speaker-notes" data-time="0:20">Everyday problems are handled safely: an unknown behaviour falls back to patrolling with a warning, and if the model can't run, no bot is taken over. A defeated bot's replacement is picked up automatically, and turning it off returns every bot to its normal behaviour.</aside>
       </section>
 
       <!-- ============ 4. EVENT NPCs (1:15) ============ -->
