@@ -14,7 +14,7 @@
     <div id="stage">
       <!-- Recorded video, under 10 minutes. Audience: non-technical (an executive or a potential customer).
            Show what works today; never mention deliverables, user stories, sprints or future features.
-           data-time is the narration budget (N shows it). Budgets total 9:40.
+           data-time is the narration budget (N shows it). Budgets total 9:30.
            Slides with class "slot" belong to a subteam: replace the slot, keep the id and budget. -->
 
       <!-- ============ INTRODUCTION (2:00) ============ -->
@@ -303,7 +303,7 @@
         <aside class="speaker-notes" data-time="0:20">Background team: replace this slot.</aside>
       </section>
 
-      <!-- ============ 3. SHARED POLICY NPCs (2:05) ============ -->
+      <!-- ============ 3. SHARED POLICY NPCs (1:55) ============ -->
       <section class="slide dark divider problem-divider" id="shared" aria-labelledby="shared-heading" data-title="3 · One policy per role" data-section="Shared Policy NPCs">
         <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>Problem 3 of 4</span></header>
         <p class="eyebrow">Problem 3 · One policy per role</p>
@@ -339,7 +339,7 @@
           </div>
         </div>
         <div class="takeaway"><span>Key takeaway</span><p>The cost follows the number of behaviours, not the number of bots.</p></div>
-        <aside class="speaker-notes" data-time="0:25">Computer-controlled game characters, called NPCs, each ask an AI program, called a model, what to do next. Each question is a model call, so more characters means more calls. Shared Policy NPCs let characters with the same job, or behaviour, like patrolling, share one call: these three bots need two instead of three, and each still moves on its own.</aside>
+        <aside class="speaker-notes" data-time="0:25">Each NPC asks a trained model what to do next, which is called inference. Each question is one model call, so more NPCs means more calls. Shared Policy NPCs let NPCs with the same job, or behaviour, like patrolling, share one call: these three bots need two instead of three, and each still moves on its own.</aside>
       </section>
 
       <section class="slide" id="shared-designs" aria-labelledby="shared-designs-heading" data-title="Shared Policy: five designs" data-section="Shared Policy NPCs">
@@ -436,7 +436,7 @@
             <li><strong>Regrouped every decision</strong><span>A bot that changes behaviour is moved to the right group next time.</span></li>
           </ol>
         </div>
-        <aside class="speaker-notes" data-time="0:15">Each bot says which behaviour it's in, the system groups the bots, asks each group's AI once, and gives every bot its own move. If a bot changes behaviour, it just moves groups next time.</aside>
+        <aside class="speaker-notes" data-time="0:05">So we implemented it. [Next slide.]</aside>
       </section>
 
       <section class="slide" id="shared-demo" aria-labelledby="shared-demo-heading" data-title="Shared Policy: demo" data-section="Shared Policy NPCs">
