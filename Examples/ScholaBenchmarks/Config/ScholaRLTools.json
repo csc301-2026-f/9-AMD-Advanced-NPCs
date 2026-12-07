@@ -18,7 +18,7 @@
 			"algorithm": "SAC",
 			"observations": 9,
 			"actions": 2,
-			"network": { "actorHiddenWidth": 256, "criticHiddenWidth": 256, "actorLayers": 3, "criticLayers": 3, "actorActivation": "ReLU", "criticActivation": "ReLU" },
+			"network": { "actorHiddenWidth": 64, "criticHiddenWidth": 64, "actorLayers": 3, "criticLayers": 3, "actorActivation": "ReLU", "criticActivation": "ReLU" },
 			"batchSize": 256,
 			"replayCapacity": 100000,
 			"parameters": { "discount": 0.99, "targetTau": 0.005, "actorInterval": 1, "targetInterval": 1, "entropyCoefficient": 1.0, "adaptiveEntropy": true }

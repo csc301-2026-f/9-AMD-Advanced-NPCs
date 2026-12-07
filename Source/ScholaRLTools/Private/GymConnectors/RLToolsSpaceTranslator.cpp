@@ -64,7 +64,14 @@ int32 FRLToolsSpaceTranslator::CountObservation(const TInstancedStruct<FSpace>& 
 {
     if (const FBoxSpace* Box = Space.GetPtr<FBoxSpace>())
     {
-        OutDims.Append(Box->Dimensions);
+        // Observation bounds are declared, not enforced: upstream sensors can exceed them, and SB3 feeds the raw
+        // values. Declare the dimensions unbounded so RLtools sees the same unclipped values.
+        for (FBoxSpaceDimension Dim : Box->Dimensions)
+        {
+            Dim.bHasLow = false;
+            Dim.bHasHigh = false;
+            OutDims.Add(Dim);
+        }
         return Box->Dimensions.Num();
     }
     if (const FDiscreteSpace* Discrete = Space.GetPtr<FDiscreteSpace>())

@@ -1,0 +1,7 @@
+{
+	"_comment": "Pass criteria read by the report script. Edit freely; a run passes when the mean of the last 10% of episodes meets the threshold on every seed.",
+	"Basic":  { "metric": "success_rate",          "threshold": 0.95, "note": "fraction of episodes that terminate at the goal" },
+	"Ball3D": { "metric": "length_fraction",       "threshold": 0.90, "note": "mean episode length / max episode length" },
+	"Maze":   { "metric": "success_rate",          "threshold": 0.80, "note": "fraction of episodes that reach the exit" },
+	"Tag":    { "metric": "reward_vs_random",      "threshold": 1.5,  "note": "per-role mean return / random-policy mean return" }
+}

@@ -28,6 +28,7 @@ class FRLToolsSpaceTranslator;
  *   -RLToolsPPOEpochs=<n>            PPO epochs per rollout
  *   -RLToolsLearningStarts=<n>       stored experiences before off-policy training
  *   -RLToolsLearningRate=<x>         optimizer learning rate
+ *   -RLToolsAsync                    let the game run ahead of training (default: synchronous, like SB3)
  *   -BenchmarkCsv=<path>             write one CSV row per finished episode
  *   -BenchmarkMaxSteps=<n>           request engine exit after this many env steps
  */
@@ -54,6 +55,14 @@ public:
     /** Ignore the learner and act uniformly at random: the no-learning baseline. */
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Schola|RLtools")
     bool bRandomActions = false;
+
+    /**
+     * Hold the environments until every learner has stored all submitted experience and finished the gradient
+     * updates it owes. This matches SB3, where the environment waits for training, so both backends do the same
+     * learning work per env step. Off, the game runs ahead and RLtools trains on whatever it keeps up with.
+     */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Schola|RLtools")
+    bool bSynchronousLearning = true;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Schola|RLtools|Benchmark")
     FString CsvPath;
@@ -124,8 +133,11 @@ private:
     int64 Episodes = 0;
     int64 WaitingFrames = 0;
     double WindowReward = 0.0;
+    double LearnerWaitSeconds = 0.0;
+    int64 LogEvery = 5000;
     int64 WindowTransitions = 0;
     void LogProgress();
+    bool LearnersCaughtUp() const;
     TUniquePtr<FArchive> Csv;
     FString LastError;
 };

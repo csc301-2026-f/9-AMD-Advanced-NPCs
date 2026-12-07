@@ -44,7 +44,7 @@ bool FRLToolsSpaceTranslatorLayoutTest::RunTest(const FString&)
     TestEqual(TEXT("flat actions"), T.GetFlatActionCount(), 6);
     const FBoxSpace& ObsBox = T.GetFlatDefinition().ObsSpaceDefn.Get<FBoxSpace>();
     TestEqual(TEXT("one-hot bounds come first (sorted key 'a')"), ObsBox.Dimensions[0].High, 1.f);
-    TestEqual(TEXT("box bounds copied"), ObsBox.Dimensions[3].Low, -5.f);
+    TestFalse(TEXT("box observation bounds are not enforced"), ObsBox.Dimensions[3].bHasLow || ObsBox.Dimensions[3].bHasHigh);
     return true;
 }
 

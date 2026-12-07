@@ -5,3 +5,4 @@ DerivedDataCache/
 Plugins/
 .vs/
 *.sln
+.venv-sb3/

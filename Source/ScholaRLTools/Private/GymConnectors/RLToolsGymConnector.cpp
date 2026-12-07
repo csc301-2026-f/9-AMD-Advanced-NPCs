@@ -5,6 +5,8 @@
 #include "ScholaRLTools.h"
 #include "HAL/FileManager.h"
 #include "HAL/PlatformTime.h"
+#include "HAL/PlatformProcess.h"
+#include "Misc/ScopeExit.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
@@ -60,8 +62,11 @@ void URLToolsGymConnector::ApplyCommandLine()
     FParse::Value(Cmd, TEXT("RLToolsLearningStarts="), Settings.LearningStarts);
     FParse::Value(Cmd, TEXT("RLToolsLearningRate="), Settings.LearningRate);
     if (FParse::Param(Cmd, TEXT("RLToolsRandom"))) bRandomActions = true;
+    if (FParse::Param(Cmd, TEXT("RLToolsAsync"))) bSynchronousLearning = false;
     FParse::Value(Cmd, TEXT("BenchmarkCsv="), CsvPath);
     FParse::Value(Cmd, TEXT("BenchmarkMaxSteps="), MaxEnvSteps);
+    FParse::Value(Cmd, TEXT("BenchmarkLogEvery="), LogEvery);
+    LogEvery = FMath::Max<int64>(1, LogEvery);
 }
 
 FString URLToolsGymConnector::ProfileFor(const FString& AgentId) const
@@ -181,6 +186,32 @@ FTrainingStateUpdate* URLToolsGymConnector::ResolveEnvironmentStateUpdate()
         return &Update;
     }
 
+    // Matched work: training finishes what the last steps owe before the game advances (as in SB3).
+    // The learner trains on its own worker thread and reschedules itself while work remains, so the game thread
+    // can block here like SB3's env does during gradient steps. Bounded so a stuck learner cannot hang the game.
+    if (bSynchronousLearning && !bRandomActions && !LearnersCaughtUp())
+    {
+        const double WaitStart = FPlatformTime::Seconds();
+        ON_SCOPE_EXIT { LearnerWaitSeconds += FPlatformTime::Seconds() - WaitStart; };
+        const double Deadline = WaitStart + 2.0;
+        while (!LearnersCaughtUp())
+        {
+            if (FPlatformTime::Seconds() > Deadline)
+            {
+                for (const URLToolsNPCPolicy* Policy : Policies)
+                {
+                    FRLToolsLearningStats Stats;
+                    if (Policy && Policy->GetLearningStats(Stats))
+                        UE_LOGFMT(LogRLToolsGymConnector, Warning, "Learner still busy after 2s at step {0}: queued {1}, pending updates {2}, stored {3}, updates {4}, accepted {5}, training {6}, running {7}, learning {8}",
+                            EnvSteps, Stats.Queued, Stats.PendingUpdates, Stats.Stored, Stats.Updates, Stats.Accepted, Stats.bTraining, Stats.bRunning, Stats.bLearningEnabled);
+                }
+                ++WaitingFrames;
+                return nullptr;
+            }
+            FPlatformProcess::SleepNoStats(0.0001f); // do not hammer the learner's admission mutex
+        }
+    }
+
     // Lockstep: every running agent needs its action before any environment advances.
     for (FAgentSlot& Slot : Slots)
     {
@@ -198,7 +229,7 @@ FTrainingStateUpdate* URLToolsGymConnector::ResolveEnvironmentStateUpdate()
         if (Slot.bRunning) Update.StepData.EnvSteps[Slot.EnvId].Actions.Add(Slot.AgentId, Slot.SourceAction);
     }
     ++EnvSteps;
-    if (EnvSteps % 5000 == 0) LogProgress();
+    if (EnvSteps % LogEvery == 0) LogProgress();
     return &Update;
 }
 
@@ -377,6 +408,16 @@ void URLToolsGymConnector::SubmitStateWithInitialState(const FTrainingState& Sta
     SubmitInitialState(Initial);
 }
 
+bool URLToolsGymConnector::LearnersCaughtUp() const
+{
+    for (const URLToolsNPCPolicy* Policy : Policies)
+    {
+        FRLToolsLearningStats Stats;
+        if (Policy && Policy->GetLearningStats(Stats) && (Stats.Queued > 0 || Stats.PendingUpdates > 0)) return false;
+    }
+    return true;
+}
+
 void URLToolsGymConnector::LogProgress()
 {
     int64 Updates = 0;
@@ -386,9 +427,18 @@ void URLToolsGymConnector::LogProgress()
         if (Slot.Policy && Slot.Policy->GetLearningStats(Stats)) Updates = FMath::Max(Updates, Stats.Updates);
     }
     const double Seconds = FPlatformTime::Seconds() - StartSeconds;
-    UE_LOGFMT(LogRLToolsGymConnector, Log, "Progress: {0} steps, {1} episodes, {2} updates, {3} steps/s, mean reward/transition {4}",
-        EnvSteps, Episodes, Updates, Seconds > 0 ? FMath::RoundToInt(EnvSteps / Seconds) : 0,
-        WindowTransitions > 0 ? WindowReward / WindowTransitions : 0.0);
+    int64 Dropped = 0, Stale = 0;
+    double BurstMs = 0.0;
+    for (const URLToolsNPCPolicy* Policy : Policies)
+    {
+        FRLToolsLearningStats Stats;
+        if (Policy && Policy->GetLearningStats(Stats)) { Dropped = FMath::Max(Dropped, Stats.Dropped); Stale = FMath::Max(Stale, Stats.Stale); BurstMs = Stats.LastBurstMilliseconds; }
+    }
+    UE_LOGFMT(LogRLToolsGymConnector, Log, "Timing: {0}s waiting on learner of {1}s total; last burst {2} ms", LearnerWaitSeconds, FPlatformTime::Seconds() - StartSeconds, BurstMs);
+    const int64 StepsPerSecond = Seconds > 0 ? FMath::RoundToInt64(EnvSteps / Seconds) : 0;
+    const double MeanReward = WindowTransitions > 0 ? WindowReward / WindowTransitions : 0.0;
+    UE_LOG(LogRLToolsGymConnector, Log, TEXT("Progress: %lld steps, %lld episodes, %lld updates (%lld dropped, %lld stale), %lld steps/s, mean reward/transition %.4f"),
+        EnvSteps, Episodes, Updates, Dropped, Stale, StepsPerSecond, MeanReward);
     WindowReward = 0.0;
     WindowTransitions = 0;
 }
@@ -397,6 +447,9 @@ void URLToolsGymConnector::Fail(const FString& Error)
 {
     if (LastError.IsEmpty()) LastError = Error;
     UE_LOGFMT(LogRLToolsGymConnector, Error, "URLToolsGymConnector: {0}", Error);
+    // An unattended benchmark must not hang on a failed learner: exit so the harness sees the error.
+    if (FParse::Param(FCommandLine::Get(), TEXT("unattended")) && GetWorld())
+        UKismetSystemLibrary::QuitGame(GetWorld(), nullptr, EQuitPreference::Quit, false);
 }
 
 void URLToolsGymConnector::BeginDestroy()

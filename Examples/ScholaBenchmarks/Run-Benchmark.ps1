@@ -30,10 +30,10 @@ if (!$EnginePath) { throw 'Pass -EnginePath with the Unreal Engine 5.8 installat
 
 # Per-game map, RLtools profile(s), default step budget and SB3 algorithm (see Docs/benchmark-plan.md section 4).
 $games = @{
-    Basic  = @{ Map = '/Game/Examples/Basic/Maps/BasicTrain';           Profile = 'ppo/project/basic-ppo';  Steps = 50000;   Algo = 'PPO' }
-    Ball3D = @{ Map = '/Game/Examples/3DBall/Maps/3DBallTrain';         Profile = 'sac/project/ball3d-sac'; Steps = 300000;  Algo = 'SAC' }
-    Maze   = @{ Map = '/Game/Examples/MazeSolver/Maps/MazeSolverTrain'; Profile = 'ppo/project/maze-ppo';   Steps = 500000;  Algo = 'PPO' }
-    Tag    = @{ Map = '/Game/Examples/Tag/Maps/TagTrain';               Profile = 'Runner=ppo/project/tag-runner-ppo,Tagger=ppo/project/tag-tagger-ppo'; Steps = 1000000; Algo = 'PPO' }
+    Basic  = @{ Map = '/Game/Examples/Basic/Maps/BasicTrain';           Profile = 'ppo/project/basic-ppo';  LearningStarts = 0; Steps = 50000;   Algo = 'PPO' }
+    Ball3D = @{ Map = '/Game/Examples/3DBall/Maps/3DBallTrain';         Profile = 'sac/project/ball3d-sac'; LearningStarts = 256; Steps = 300000;  Algo = 'SAC' }
+    Maze   = @{ Map = '/Game/Examples/MazeSolver/Maps/MazeSolverTrain'; Profile = 'ppo/project/maze-ppo';   LearningStarts = 0; Steps = 500000;  Algo = 'PPO' }
+    Tag    = @{ Map = '/Game/Examples/Tag/Maps/TagTrain';               Profile = 'Runner=ppo/project/tag-runner-ppo,Tagger=ppo/project/tag-tagger-ppo'; LearningStarts = 0; Steps = 1000000; Algo = 'PPO' }
 }
 $g = $games[$Game]
 if ($Steps -le 0) { $Steps = $g.Steps }
@@ -51,7 +51,7 @@ $editor = Join-Path $EnginePath 'Engine/Binaries/Win64/UnrealEditor-Cmd.exe'
 switch ($Backend) {
     'RLtools' {
         $args = $common + @('-ScholaGymConnector=RLToolsGymConnector', "-RLToolsProfile=$($g.Profile)", "-RLToolsSeed=$Seed",
-            '-RLToolsPPOEpochs=10', '-RLToolsLearningStarts=100', "-BenchmarkMaxSteps=$Steps", "-BenchmarkCsv=$csv") + $ExtraArgs
+            '-RLToolsPPOEpochs=10', "-RLToolsLearningStarts=$($g.LearningStarts)", "-BenchmarkMaxSteps=$Steps", "-BenchmarkCsv=$csv") + $ExtraArgs
         & $editor @args | Out-Null
     }
     'Random' {
