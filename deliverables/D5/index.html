@@ -14,7 +14,7 @@
     <div id="stage">
       <!-- Recorded video, under 10 minutes. Audience: non-technical (an executive or a potential customer).
            Show what works today; never mention deliverables, user stories, sprints or future features.
-           data-time is the narration budget (N shows it). Budgets total 9:20.
+           data-time is the narration budget (N shows it). Budgets total 9:35.
            Slides with class "slot" belong to a subteam: replace the slot, keep the id and budget. -->
 
       <!-- ============ INTRODUCTION (2:00) ============ -->
@@ -303,7 +303,7 @@
         <aside class="speaker-notes" data-time="0:20">Background team: replace this slot.</aside>
       </section>
 
-      <!-- ============ 3. SHARED POLICY NPCs (1:45) ============ -->
+      <!-- ============ 3. SHARED POLICY NPCs (2:00) ============ -->
       <section class="slide dark divider problem-divider" id="shared" aria-labelledby="shared-heading" data-title="3 · One policy per role" data-section="Shared Policy NPCs">
         <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>Problem 3 of 4</span></header>
         <p class="eyebrow">Problem 3 · One policy per role</p>
@@ -313,9 +313,9 @@
         <aside class="speaker-notes" data-time="0:05">Problem three: a team of bots with different jobs, run by one decision system.</aside>
       </section>
 
-      <section class="slide" id="shared-how" aria-labelledby="shared-how-heading" data-title="Shared Policy: what changes" data-section="Shared Policy NPCs">
+      <section class="slide" id="shared-how" aria-labelledby="shared-how-heading" data-title="Shared Policy: what it does" data-section="Shared Policy NPCs">
         <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>3 · Shared Policy NPCs</span></header>
-        <p class="eyebrow">What changes</p>
+        <p class="eyebrow">What it does</p>
         <h2 id="shared-how-heading">One shared system, a move for every bot</h2>
         <div class="before-after shp-compare">
           <div class="before">
@@ -339,7 +339,104 @@
           </div>
         </div>
         <div class="takeaway"><span>Key takeaway</span><p>The cost follows the number of behaviours, not the number of bots.</p></div>
-        <aside class="speaker-notes" data-time="0:35">Three bots in a shooter game: two patrolling, one chasing the player. Normally every bot asks its own decision model what to do next, so three bots means three questions, and each new bot adds another. Shared Policy groups the bots by what they're doing right now. The two patrollers are answered together and the chaser is answered separately: two questions instead of three, and every bot still gets its own move. The cost follows how many behaviours you have, not how many bots.</aside>
+        <aside class="speaker-notes" data-time="0:20">Games have teams of characters with different jobs. Normally each one asks its own decision model what to do, so cost grows with every character. Shared Policy groups them by current behaviour: patrollers are answered together, the chaser alone. Two calls, not three, and every bot still gets its own move. [Who it is for: game developers who want many differently-behaving characters without one model call each.]</aside>
+      </section>
+
+      <section class="slide" id="shared-designs" aria-labelledby="shared-designs-heading" data-title="Shared Policy: five designs" data-section="Shared Policy NPCs">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>3 · Shared Policy NPCs</span></header>
+        <p class="eyebrow">Benchmarking · the options</p>
+        <h2 id="shared-designs-heading">We compared five ways to build it</h2>
+        <ol class="shp-designs">
+          <li><b class="shp-letter">A</b><strong>Ask every behaviour</strong><span>Every bot goes through every behaviour's model, and the matching answer is kept.</span><em>The baseline</em></li>
+          <li><b class="shp-letter">B</b><strong>Filter the extras</strong><span>The same work as A, with the unused answers masked out.</span><em>No less work than A</em></li>
+          <li class="is-chosen"><b class="shp-letter">C</b><strong>One model per behaviour</strong><span>Bots are grouped, and each group runs only its own behaviour's model.</span><em>Chosen</em></li>
+          <li><b class="shp-letter">D</b><strong>One model that skips</strong><span>A single model file that switches off the parts a bot does not need.</span><em>Works, but no faster than C</em></li>
+          <li><b class="shp-letter">E</b><strong>Shared first stage</strong><span>A common first stage runs once, then each group runs its own second stage.</span><em>Extra hand-offs</em></li>
+        </ol>
+        <div class="takeaway"><span>Key takeaway</span><p>Each design had to match the baseline's decisions before we timed it.</p></div>
+        <aside class="speaker-notes" data-time="0:15">We tested five designs. Each had to match the baseline's decisions first. A asks every behaviour's model about every bot. C runs only the matching model for each group. D and E are cleverer variations. [A is the baseline. B was measured as the same work as A. D is the design AMD's feedback favoured, and it works in Unreal. E matched A in our checks but was not timed.]</aside>
+      </section>
+
+      <section class="slide" id="shared-results" aria-labelledby="shared-results-heading" data-title="Shared Policy: benchmark results" data-section="Shared Policy NPCs">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>3 · Shared Policy NPCs</span></header>
+        <p class="eyebrow">Benchmarking · the results</p>
+        <h2 id="shared-results-heading">One model per behaviour is faster at every size</h2>
+        <div class="chart-layout">
+          <figure><svg class="chart" viewBox="0 0 900 430" role="img" aria-labelledby="shp-chart-t shp-chart-d"><title id="shp-chart-t">Time to decide for 16 bots, baseline against one model per behaviour</title><desc id="shp-chart-d">With 2 behaviours the baseline takes 73 microseconds and one model per behaviour takes 58. With 16 behaviours the baseline takes 375 and one model per behaviour takes 242. One model per behaviour is faster at every size.</desc>
+<line x1="70" x2="750" y1="372.0" y2="372.0" stroke="#d6dccf"/><text x="58" y="378.0" text-anchor="end" class="tick">0</text>
+<line x1="70" x2="750" y1="285.0" y2="285.0" stroke="#d6dccf"/><text x="58" y="291.0" text-anchor="end" class="tick">100</text>
+<line x1="70" x2="750" y1="198.0" y2="198.0" stroke="#d6dccf"/><text x="58" y="204.0" text-anchor="end" class="tick">200</text>
+<line x1="70" x2="750" y1="111.0" y2="111.0" stroke="#d6dccf"/><text x="58" y="117.0" text-anchor="end" class="tick">300</text>
+<line x1="70" x2="750" y1="24.0" y2="24.0" stroke="#d6dccf"/><text x="58" y="30.0" text-anchor="end" class="tick">400</text>
+<rect x="94.0" y="308.3" width="56" height="63.7" fill="#b86a1f"/><text x="122.0" y="300.3" text-anchor="middle" class="tick">73</text>
+<rect x="160.0" y="321.4" width="56" height="50.6" fill="#00806b"/><text x="188.0" y="313.4" text-anchor="middle" class="tick">58</text>
+<text x="155.0" y="402" text-anchor="middle" class="tick">2</text>
+<rect x="264.0" y="271.5" width="56" height="100.5" fill="#b86a1f"/><text x="292.0" y="263.5" text-anchor="middle" class="tick">116</text>
+<rect x="330.0" y="309.7" width="56" height="62.3" fill="#00806b"/><text x="358.0" y="301.7" text-anchor="middle" class="tick">72</text>
+<text x="325.0" y="402" text-anchor="middle" class="tick">4</text>
+<rect x="434.0" y="191.5" width="56" height="180.5" fill="#b86a1f"/><text x="462.0" y="183.5" text-anchor="middle" class="tick">208</text>
+<rect x="500.0" y="257.3" width="56" height="114.7" fill="#00806b"/><text x="528.0" y="249.3" text-anchor="middle" class="tick">132</text>
+<text x="495.0" y="402" text-anchor="middle" class="tick">8</text>
+<rect x="604.0" y="46.1" width="56" height="325.9" fill="#b86a1f"/><text x="632.0" y="38.1" text-anchor="middle" class="tick">375</text>
+<rect x="670.0" y="161.8" width="56" height="210.2" fill="#00806b"/><text x="698.0" y="153.8" text-anchor="middle" class="tick">242</text>
+<text x="665.0" y="402" text-anchor="middle" class="tick">16</text>
+<text x="410" y="426" text-anchor="middle" class="axis-label">Behaviours in the team</text>
+<text transform="rotate(-90)" x="-198" y="16" text-anchor="middle" class="axis-label">Microseconds to decide</text>
+<text x="92" y="48" class="series" fill="#173d38"><tspan fill="#b86a1f">■</tspan> Baseline (A)</text>
+<text x="92" y="78" class="series" fill="#173d38"><tspan fill="#00806b">■</tspan> One model per behaviour (C)</text>
+</svg><figcaption>Time to decide for 16 bots, typical request. Python ONNX Runtime on one Apple Silicon Mac CPU, with synthetic models and bots spread evenly across behaviours.</figcaption></figure>
+          <div class="side-facts">
+            <div><strong>64 of 64</strong><span>setups where C was faster than the baseline</span></div>
+            <div><strong>192 of 192</strong><span>runs where C made the same decisions as the baseline</span></div>
+            <div><strong>1.1–2.1×</strong><span>the cost: bigger model files, since each behaviour has its own</span></div>
+          </div>
+        </div>
+        <aside class="speaker-notes" data-time="0:20">C took less time than the baseline in all sixty-four setups we timed, and made the same decisions in every run. With sixteen behaviours, it needed about a third less time. The cost is bigger model files. In Unreal, D also worked but was no faster, so we built C. [Scope: a Python benchmark of the decision step only, on one Mac, using synthetic models. The Unreal comparison of C and D is 48 reports and microsecond-scale differences.]</aside>
+      </section>
+
+      <section class="slide" id="shared-build" aria-labelledby="shared-build-heading" data-title="Shared Policy: how it is built" data-section="Shared Policy NPCs">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>3 · Shared Policy NPCs</span></header>
+        <p class="eyebrow">Implementation</p>
+        <h2 id="shared-build-heading">One call per behaviour, one move per bot</h2>
+        <div class="chart-layout">
+          <figure>
+            <svg class="shp-diagram" viewBox="0 0 840 360" role="img" aria-labelledby="shp-d-t shp-d-d">
+              <title id="shp-d-t">How Shared Policy NPCs decide</title>
+              <desc id="shp-d-d">Bot 1 patrol, bot 2 chase and bot 3 patrol are grouped by behaviour. Bots 1 and 3 go to the patrol model in one call. Bot 2 goes to the chase model in one call. The moves are returned in the original bot order.</desc>
+              <defs><marker id="shp-d-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#50645c"/></marker></defs>
+              <g stroke="#173d38" stroke-width="2">
+                <rect x="80" y="2" width="680" height="66" fill="#f5f3ec"/>
+                <rect x="80" y="99" width="680" height="52" fill="#e7efe6"/>
+                <rect x="20" y="195" width="370" height="70" fill="#f5f3ec"/>
+                <rect x="450" y="195" width="370" height="70" fill="#f6e7c8"/>
+                <rect x="80" y="297" width="680" height="60" fill="#173d38"/>
+              </g>
+              <g fill="none" stroke="#50645c" stroke-width="2.5" marker-end="url(#shp-d-arrow)">
+                <path d="M420 68 V96"/>
+                <path d="M420 151 V173 H205 V192"/>
+                <path d="M420 151 V173 H635 V192"/>
+                <path d="M205 265 V281 H350 V294"/>
+                <path d="M635 265 V281 H490 V294"/>
+              </g>
+              <g fill="#173d38" text-anchor="middle">
+                <text x="420" y="29" font-size="24" font-weight="600">Every bot and its behaviour</text>
+                <text x="420" y="54" font-size="20">Bot 1 patrol · Bot 2 chase · Bot 3 patrol</text>
+                <text x="420" y="132" font-size="24" font-weight="600">Group by behaviour</text>
+                <text x="205" y="223" font-size="23" font-weight="600">Patrol model · 1 call</text>
+                <text x="205" y="251" font-size="20">Bots 1 and 3</text>
+                <text x="635" y="223" font-size="23" font-weight="600">Chase model · 1 call</text>
+                <text x="635" y="251" font-size="20">Bot 2</text>
+                <text x="420" y="334" font-size="23" font-weight="600" fill="#f5f3ec">Each bot gets its own move, in order</text>
+              </g>
+            </svg>
+          </figure>
+          <ol class="shp-steps">
+            <li><strong>Name the behaviour</strong><span>Each bot says which behaviour it is in, from its own state machine.</span></li>
+            <li><strong>Start with one command</strong><span>One console command switches the system on in a running game.</span></li>
+            <li><strong>Regrouped every decision</strong><span>A bot that changes behaviour is moved to the right group next time.</span></li>
+          </ol>
+        </div>
+        <aside class="speaker-notes" data-time="0:15">In the game, each bot says which behaviour it's in. On every decision, the system groups bots by behaviour, calls each group's model once, and hands every bot back its own move. [Plain-language version of Architecture C. Names if asked: SharedPolicyNPCManager runs the loop, the per-behaviour policy is the NNE ONNX models, and the console command is Schola.SharedPolicyNPC.Start.]</aside>
       </section>
 
       <section class="slide" id="shared-demo" aria-labelledby="shared-demo-heading" data-title="Shared Policy: demo" data-section="Shared Policy NPCs">
@@ -348,17 +445,17 @@
         <h2 id="shared-demo-heading">Bots switch behaviour while the game runs</h2>
         <div class="clip-layout">
           <figure class="clip">
-            <video controls muted playsinline preload="metadata" src="shared-policy/assets/lyra-shared-policy-demo.mp4" data-start="16" data-end="61" aria-label="Recording of three bots in Lyra Starter Game switching between patrolling and chasing"></video>
-            <div class="clip-missing" aria-hidden="true"><span>Screen recording</span><strong>shared-policy/assets/lyra-shared-policy-demo.mp4</strong><span>Lyra Starter Game · about 45 s</span></div>
+            <video controls muted playsinline preload="metadata" src="shared-policy/assets/lyra-shared-policy-demo.mp4" data-start="16" data-end="41" aria-label="Recording of three bots in Lyra Starter Game switching between patrolling and chasing"></video>
+            <div class="clip-missing" aria-hidden="true"><span>Screen recording</span><strong>shared-policy/assets/lyra-shared-policy-demo.mp4</strong><span>Lyra Starter Game · about 25 s</span></div>
           </figure>
           <ol class="clip-steps">
             <li><span>0:00</span><p>Three computer-controlled bots in Lyra, a shooter game. The counter on the right shows what they are doing.</p></li>
-            <li><span>0:10</span><p>The bots change behaviour as the game runs. The counter flips between 2 patrolling and 1 chasing, and back.</p></li>
-            <li><span>0:25</span><p>Without sharing, three bots need three model calls. With it, two.</p></li>
-            <li><span>0:35</span><p>All three bots still get their own move. The behaviours themselves are kept deliberately simple.</p></li>
+            <li><span>0:06</span><p>The bots change behaviour as the game runs. The counter flips between 2 patrolling and 1 chasing, and back.</p></li>
+            <li><span>0:13</span><p>Without sharing, three bots need three model calls. With it, two.</p></li>
+            <li><span>0:19</span><p>All three bots still get their own move. The behaviours themselves are kept deliberately simple.</p></li>
           </ol>
         </div>
-        <aside class="speaker-notes" data-time="0:45">Clip: shared-policy/assets/lyra-shared-policy-demo.mp4, played from 0:16 to 1:01 of the file (data-start and data-end on the video) so the raw log drawer is skipped. Start the clip, then: "This is the system running inside Lyra, a shooter game. Watch the counter on the right." Point to the PATROL and CHASE rows as they flip. Then point to the call counts: "Three bots would normally need three model calls. Shared Policy needs two." Close with the honest caveat: the behaviours here are timer-driven stand-ins and the models are not trained; what we are showing is how the decisions are shared. We verified the call counts, not speed.</aside>
+        <aside class="speaker-notes" data-time="0:25">Clip: shared-policy/assets/lyra-shared-policy-demo.mp4, played from 0:16 to 0:41 of the file (data-start and data-end on the video). Here it is in Lyra, a shooter game, with three bots. The counter on the right shows how many are patrolling and how many are chasing. Watch it flip as they change behaviour. Three bots would need three model calls; the counter shows two. We verified call counts here; speed comes from the benchmarks. [Honest caveat if asked: the behaviours are timer-driven stand-ins and the models are not trained. We are showing how the decisions are shared, not how smart the bots are.]</aside>
       </section>
 
       <section class="slide" id="shared-scenarios" aria-labelledby="shared-scenarios-heading" data-title="Shared Policy: everyday situations" data-section="Shared Policy NPCs">
@@ -374,7 +471,7 @@
             <tr><th scope="row">You turn it off</th><td>Every bot is released and goes back to its usual behaviour.</td></tr>
           </tbody>
         </table>
-        <aside class="speaker-notes" data-time="0:20">If a bot asks for a behaviour that doesn't exist, it patrols and a warning is logged. A defeated bot's replacement is picked up automatically. If the model can't run, no bot is taken over. Switch it off, and every bot goes back to normal. [Each row is covered by the automated tests.]</aside>
+        <aside class="speaker-notes" data-time="0:20">Ask for a behaviour that doesn't exist, and the bot patrols with a warning. A defeated bot's replacement is picked up automatically. If the model can't run, no bot is taken over. Turn it off, and every bot goes back to normal. [Each row is covered by the automated tests.]</aside>
       </section>
 
       <!-- ============ 4. EVENT NPCs (1:15) ============ -->
