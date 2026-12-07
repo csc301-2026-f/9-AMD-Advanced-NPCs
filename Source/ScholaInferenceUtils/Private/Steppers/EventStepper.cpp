@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Advanced Micro Devices, Inc. All Rights Reserved.
+
 #include "Steppers/EventStepper.h"
 
 #include "Events/EventNPCContext.h"
