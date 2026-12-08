@@ -55,7 +55,7 @@ class NATIVELEARNINGHOST_API AChaseDemoGameMode : public AGameModeBase
 public:
     AChaseDemoGameMode();
 
-    /** Compiled profile id for the chase-sac profile added in Config/ScholaRLTools.json.
+    /** Compiled profile id from Config/ScholaRLTools.json.
      * Project-generated profiles are identified as "<algorithm>/project/<name>", not "<algorithm>/<name>"
      * (that second form is only for the three shipped example profiles).
      */
@@ -65,8 +65,6 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ChaseDemo")
     float BoardSize = 100.0f;
 
-    // Halved again from the terminal chase demo's own per-step pace (ChaseConfig.h: runner_speed
-    // =1.0, chaser_max_speed=1.0) at the user's request for a slower, more watchable chase.
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ChaseDemo")
     float ChaserMaxSpeed = 1.0f;
 
@@ -132,8 +130,8 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ChaseDemo")
     int32 GradientStepsPerMove = 8;
 
-    /** Warm-up handover: the chaser's move blends from "head at the runner" to the network's action
-     * between these update counts. Kept short so the network takes over within the first minute of play. */
+    /** Optional warm-up: the chaser's move blends from "head at the runner" to the network's action
+     * between these update counts. 0/0 (default) disables it, so the network acts from the start. */
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "ChaseDemo")
     int32 WarmupStartUpdates = 0;
 

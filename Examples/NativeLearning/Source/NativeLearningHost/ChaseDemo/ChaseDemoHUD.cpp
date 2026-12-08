@@ -65,8 +65,7 @@ void AChaseDemoHUD::DrawHUD()
     Text(FString::Printf(TEXT("EPISODES %d"), Episodes), 24, 76, Ink, 0.66f);
     Text(CatchRateText, 24, 100, Ink, 0.66f);
     Text(FString::Printf(TEXT("GRADIENT UPDATES %lld"), Stats.Updates), 24, 124, Muted, 0.58f);
-    // WARM-UP shows how much of the chaser's move comes from the network yet (see
-    // AChaseDemoGameMode::WarmupStartUpdates); it reads ON once the network has full control.
+    // WARM-UP appears only if a warm-up is configured; otherwise this reads ON.
     const float Control = GameMode->GetPolicyControl();
     const FString LearningText = GameMode->bLearningFrozen ? FString(TEXT("LEARNING: FROZEN"))
         : Control < 1.0f ? FString::Printf(TEXT("LEARNING: WARM-UP %.0f%%"), 100.0f * Control)

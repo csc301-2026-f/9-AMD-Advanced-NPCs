@@ -26,7 +26,7 @@ void AGymConnectorManager::BeginPlay()
 	if (FParse::Value(FCommandLine::Get(), TEXT("ScholaGymConnector="), ConnectorClassName))
 	{
 		UClass* ConnectorClass = FindFirstObject<UClass>(*ConnectorClassName, EFindFirstObjectOptions::None);
-		if (!ConnectorClass) ConnectorClass = FindFirstObject<UClass>(*(TEXT("U") + ConnectorClassName), EFindFirstObjectOptions::None);
+		if (!ConnectorClass && ConnectorClassName.StartsWith(TEXT("U"))) ConnectorClass = FindFirstObject<UClass>(*ConnectorClassName.RightChop(1), EFindFirstObjectOptions::None);
 		if (!ConnectorClass) ConnectorClass = LoadClass<UAbstractGymConnector>(nullptr, *ConnectorClassName);
 		if (ConnectorClass && ConnectorClass->IsChildOf(UAbstractGymConnector::StaticClass()) && !ConnectorClass->HasAnyClassFlags(CLASS_Abstract))
 		{

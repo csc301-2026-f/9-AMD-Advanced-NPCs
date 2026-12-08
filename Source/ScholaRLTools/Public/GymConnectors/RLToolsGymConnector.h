@@ -30,6 +30,9 @@ class FRLToolsSpaceTranslator;
  *   -RLToolsLearningRate=<x>         optimizer learning rate
  *   -RLToolsAsync                    let the game run ahead of training (default: synchronous, like SB3)
  *   -BenchmarkCsv=<path>             write one CSV row per finished episode
+ *   -BenchmarkLogEvery=<n>           env steps between progress log lines (default 5000)
+ *   -RLToolsSaveCheckpoint=<path>    save the learner when -BenchmarkMaxSteps is reached
+ *   -RLToolsLoadCheckpoint=<path>    load a learner checkpoint before the first step
  *   -BenchmarkMaxSteps=<n>           request engine exit after this many env steps
  */
 UCLASS(Blueprintable, EditInlineNew, DefaultToInstanced)
@@ -71,7 +74,8 @@ public:
     int64 MaxEnvSteps = 0;
 
     /** Demo pacing: slow for the first DemoIntroSeconds (untrained behavior is visible), then full speed while
-     * learning, then slow again once 19 of the last 20 episodes ended with positive reward. Sets t.MaxFPS. */
+     * learning, then slow again once all of the last 20 episodes terminated with a return of at least DemoSolvedReturn
+     * and averaged at most DemoMaxMeanLength steps. Sets t.MaxFPS. */
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Schola|RLtools|Demo")
     bool bDemoPacing = false;
 
