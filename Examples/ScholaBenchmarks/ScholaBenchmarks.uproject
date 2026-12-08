@@ -1,0 +1,25 @@
+{
+	"FileVersion": 3,
+	"EngineAssociation": "5.8",
+	"Category": "AI",
+	"Description": "Upstream Schola example environments (Basic, 3D Ball, Maze Solver, Tag) used to benchmark the RLtools backend against the SB3 backend.",
+	"Modules": [
+		{
+			"Name": "ScholaExamples",
+			"Type": "Runtime",
+			"LoadingPhase": "Default",
+			"AdditionalDependencies": [ "Engine", "Schola", "ScholaInteractors" ]
+		}
+	],
+	"Plugins": [
+		{ "Name": "Schola", "Enabled": true },
+		{ "Name": "EnhancedInput", "Enabled": true },
+		{ "Name": "StateTree", "Enabled": true },
+		{ "Name": "GameplayStateTree", "Enabled": true },
+		{ "Name": "ModelingToolsEditorMode", "Enabled": true },
+		{ "Name": "RawInput", "Enabled": true },
+		{ "Name": "NNERuntimeORT", "Enabled": true },
+		{ "Name": "NNERuntimeBasicCpu", "Enabled": true },
+		{ "Name": "FunctionalTestingEditor", "Enabled": true }
+	]
+}

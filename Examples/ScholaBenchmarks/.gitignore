@@ -1,0 +1,8 @@
+Binaries/
+Intermediate/
+Saved/
+DerivedDataCache/
+Plugins/
+.vs/
+*.sln
+.venv-sb3/

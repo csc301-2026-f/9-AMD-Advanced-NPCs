@@ -31,6 +31,15 @@ modules, with examples, tests and measurements.
 - [Maintaining this project](#maintaining-this-project)
 - [Deliverables and contributions](#deliverables-and-contributions)
 
+## D5 Adaptive NPC demo video
+
+**Video:** [Adaptive NPC chase demo](https://drive.google.com/file/d/14RftZTbBD6nuQsc2rtjzdBrU0wckdZ3X/view?usp=sharing)
+
+A developer tunes the game in Blueprint Class Defaults and presses Play. The chaser NPC learns to catch
+the runner within about 30 seconds, then keeps adapting when a player takes over the runner. To run it
+yourself, see [Examples/NativeLearning](Examples/NativeLearning/README.md#chase-demo). This clip is the
+Adaptive section of the team's [D5 walkthrough](deliverables/D5/README.md).
+
 ## Features and status
 
 | Feature            | What a developer gets                                                                                                                                                                 | Where                                                                                      | Verified on                                                                     |
@@ -374,6 +383,13 @@ Scheduling is cooperative: no hard real-time guarantee is claimed.
 
 ## Known limitations
 
+- **In-engine learning on Schola's games:** `Examples/ScholaBenchmarks` swaps Schola's gRPC
+  connector for the in-engine RLtools connector (`URLToolsGymConnector`) on Basic, 3D Ball, Maze
+  and Tag, with an SB3 comparison harness ([benchmark plan](Docs/benchmark-plan.md)). Open issues:
+  on vectorized maps the step budget counts per environment (not matched with SB3), a checkpoint
+  save can be cut short, demo pacing leaves `t.MaxFPS` changed after Play, and a connector that
+  fails at startup does not report an error status.
+
 - **Adaptive:** CPU feedforward networks with Box observations and bounded Box actions only. A shared
   learner trains on one worker, about 650–900 updates/s, so it keeps up with roughly 60–90 NPCs at 10 Hz.
   After adapting, the chase learner's catch rate still dips at times. The stepper and the Unreal chase test
@@ -405,6 +421,7 @@ releases, and open work in priority order. Upstream Schola's contribution rules 
 | [D2](deliverables/D2/README.md)   | First prototypes, [iteration review](deliverables/D2/iteration-02-review.md), [contributions](deliverables/D2/Individual_Contributions_Deliverable2.md)                                                   |
 | [D3](deliverables/D3/README.md)   | Plugin integration, benchmarks, [slides](deliverables/D3/index.html), [product evolution](deliverables/D3/product-evolution.md), [contributions](deliverables/D3/Individual_Contributions_Deliverable3.md) |
 | [D4](deliverables/D4/README.md)   | [Presentation](deliverables/D4/index.html), including [Max Xu’s CampusCrowd demo](deliverables/D4/index.html#demo-background) and [ScholaMass design](deliverables/D4/index.html#tech-background)         |
+| [D5](deliverables/D5/README.md) | [Recorded walkthrough deck](deliverables/D5/index.html), [Adaptive NPC demo video](#d5-adaptive-npc-demo-video), hand-off docs ([DEVELOPMENT.md](DEVELOPMENT.md), [Chase demo](Examples/NativeLearning/README.md#chase-demo)) |
 
 Team records (stakeholders, meeting minutes) are in [deliverables/team](deliverables/team).
 

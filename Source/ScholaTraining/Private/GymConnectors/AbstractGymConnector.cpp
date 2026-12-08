@@ -290,8 +290,8 @@ void UAbstractGymConnector::Step(FTrainingState& OutTrainingState, FInitialState
 			// Maybe there was nothing to resolve
 			if (!StateUpdate)
 			{
-				// TODO figure out what to do here. Maybe close the connector?
-				UE_LOGFMT(LogScholaTraining, Warning, "UAbstractGymConnector::Step(): No State Update resolved. Skipping this step.");
+				// Connectors that hold the environments (e.g. waiting on a learner) return nothing every frame; not a warning.
+				UE_LOGFMT(LogScholaTraining, VeryVerbose, "UAbstractGymConnector::Step(): No State Update resolved. Skipping this step.");
 			}
 			else if (StateUpdate->IsStep())
 			{

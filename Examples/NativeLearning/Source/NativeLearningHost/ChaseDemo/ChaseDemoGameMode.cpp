@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Advanced Micro Devices, Inc. All Rights Reserved.
 #include "ChaseDemoGameMode.h"
+#include "Engine/StaticMesh.h"
 #include "ChaseDemoActor.h"
 #include "ChaseDemoHUD.h"
 #include "Spaces/BoxSpace.h"
@@ -336,11 +337,8 @@ bool AChaseDemoGameMode::StepChase()
         ? FVector2D(ActionPoint->Values[0], ActionPoint->Values[1])
         : FVector2D::ZeroVector;
 
-    // Warm-up handover. A barely-trained network moves erratically (handing over at the first
-    // update was the "thrashing"), so the chaser starts by heading straight at the runner and
-    // blends to the network's action as training accumulates (WarmupStartUpdates ->
-    // WarmupEndUpdates). The blended move is what gets submitted as ExecutedAction, and SAC is
-    // off-policy, so warm-up moves are valid training data.
+    // Optional warm-up (off by default): blend from heading at the runner to the network's action.
+    // The blended move is submitted as ExecutedAction; SAC is off-policy, so it is valid training data.
     FRLToolsLearningStats Stats;
     Policy->GetLearningStats(Stats);
     const int32 RampLength = WarmupEndUpdates - WarmupStartUpdates;
@@ -451,6 +449,14 @@ void AChaseDemoGameMode::RecordOutcome(bool bCaught)
     if (Excess > 0)
     {
         RecentOutcomes.RemoveAt(0, Excess);
+    }
+    // One line every ~5 s of play, so a run can be checked from the log as well as the HUD.
+    const double Now = FPlatformTime::Seconds();
+    if (Now - LastProgressLogSeconds >= 5.0)
+    {
+        LastProgressLogSeconds = Now;
+        UE_LOG(LogChaseDemo, Log, TEXT("Progress: episodes %d, catch rate %.0f%% (last %d), updates %lld, network control %.0f%%"),
+            State.EpisodesCompleted, 100.0f * GetRecentCatchRate(), RecentOutcomes.Num(), GetDisplayStats().Updates, 100.0f * PolicyControl);
     }
 }
 
