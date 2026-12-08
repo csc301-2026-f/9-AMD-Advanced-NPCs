@@ -72,7 +72,15 @@ To run it:
 
 1. Run `Prepare-NativeLearning.ps1`, then build `NativeLearningEditor` (the test script above does both).
 2. Open `NativeLearning.uproject` in UE 5.8.4 and press **Play**. No map setup is needed:
-   `Config/DefaultEngine.ini` sets `ChaseDemoGameMode` as the default game mode.
+   `Config/DefaultEngine.ini` sets `BP_ChaseDemo` (a Blueprint of `ChaseDemoGameMode` with no
+   overrides) as the default game mode.
+
+From a cold start the chaser learns from scratch: in local runs the catch rate went from 0% to
+70–90% within 25–40 s of pressing Play. Timing varies a little between runs.
+
+To customise the demo without code, open `Content/BP_ChaseDemo` → **Class Defaults** → **Chase
+Demo** and change any value; Play uses it immediately. The ↶ arrow next to a field restores the
+tested default.
 
 | Key | Action |
 | --- | --- |
@@ -87,14 +95,14 @@ learning state and who controls the runner. The rolling catch rate resets whenev
 the habit, runner control or learning state changes, so you can watch it drop and
 recover after a switch.
 
-At the start, the chaser heads straight at the runner instead of using the untrained
-network, which moves erratically. Between 2,000 and 12,000 training updates its moves
-blend from that heading to the network's actions; the HUD shows this as
-`LEARNING: WARM-UP n%`. SAC learns off-policy, so the warm-up moves still train it.
-After that every move comes from the network.
+By default every move comes from the network from the first step (`WarmupStartUpdates` =
+`WarmupEndUpdates` = 0), so the catch rate only reflects learning. An optional warm-up blends
+from "head at the runner" to the network between those two update counts; the HUD then shows
+`LEARNING: WARM-UP n%`. It is off because it made the chaser look good early and then dip as the
+network took over, which hid the learning.
 
-The demo uses 8 training updates per move, like the D3 experiment. Warm-up moves get a
-small random wobble (`WarmupNoise`) so the learner sees varied actions. At high F speeds the game makes moves faster than
+Defaults: chaser speed 1.0, runner speed 0.6, catch distance 4, 8 training updates per move.
+At high F speeds the game makes moves faster than
 the learner can train on; its queue is capped (1,024) so surplus moves are skipped and
 it always trains on recent ones. F speeds up the game, not the learning.
 
@@ -102,7 +110,7 @@ Tunable values are properties on `ChaseDemoGameMode` (`Source/NativeLearningHost
 speeds, catch distance and bonus, the rolling window size, `CatchFlashDuration`
 (how long the catch flash holds), `ActorDiameter` (circle size) and `ArenaScreenFraction`
 (how much of the screen the arena fills), `GradientStepsPerMove`, `WarmupStartUpdates` /
-`WarmupEndUpdates` (the handover).
+`WarmupEndUpdates` (the optional warm-up).
 
 Source: `ChaseDemoGameMode` (loop, input, rewards), `ChaseDemoRunnerPatterns` (runner
 habits), `ChaseDemoActor` (visuals), `ChaseDemoHUD`.
