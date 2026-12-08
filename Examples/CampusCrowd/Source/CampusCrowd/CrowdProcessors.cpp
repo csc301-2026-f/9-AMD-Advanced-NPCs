@@ -52,17 +52,16 @@ void UCrowdGatherProcessor::ConfigureObservationRequirements(FMassEntityQuery& I
     InQuery.AddRequirement<FCrowdAgentFragment>(EMassFragmentAccess::ReadWrite);
 }
 
-void UCrowdGatherProcessor::WriteObservations(FMassExecutionContext& Context, TConstArrayView<int32> DueIndices, TArrayView<float> Rows)
+void UCrowdGatherProcessor::WriteObservations(FMassExecutionContext& Context, const FScholaMassObservationRows& Rows)
 {
     // May run on several worker threads at once; only this chunk's rows and fragments are touched.
     auto Agents = Context.GetMutableFragmentView<FCrowdAgentFragment>();
     const double Now = FPlatformTime::Seconds();
-    for (int32 R = 0; R < DueIndices.Num(); ++R)
+    for (const auto& Due : Rows)
     {
-        auto& Agent = Agents[DueIndices[R]];
+        auto& Agent = Agents[Due.EntityIndex];
         Agent.ObservationTime = Now;
-        const int32 Size = MigrationDay ? MigrationDay->GetObservationSize() : CrowdSim::ObservationSize;
-        auto Row = Rows.Slice(R * Size, Size);
+        const auto Row = Due.Values;
         if (MigrationDay) MigrationDay->WriteObservation(Agent.Instance, Row);
         else CrowdSim::WriteObservation(Agent, HalfSize, Row);
     }
@@ -75,14 +74,13 @@ void UCrowdApplyProcessor::ConfigureActionRequirements(FMassEntityQuery& InQuery
     InQuery.AddRequirement<FCrowdAgentFragment>(EMassFragmentAccess::ReadWrite);
 }
 
-void UCrowdApplyProcessor::ApplyActions(FMassExecutionContext& Context, TConstArrayView<int32> EntityIndices, TConstArrayView<float> Rows)
+void UCrowdApplyProcessor::ApplyActions(FMassExecutionContext& Context, const FScholaMassActionRows& Rows)
 {
     auto Agents = Context.GetMutableFragmentView<FCrowdAgentFragment>();
-    for (int32 R = 0; R < EntityIndices.Num(); ++R)
+    for (const auto& Result : Rows)
     {
-        auto& Agent = Agents[EntityIndices[R]];
-        const int32 Size = MigrationDay ? MigrationDay->GetActionSize() : CrowdSim::ActionSize;
-        const auto Row = Rows.Slice(R * Size, Size);
+        auto& Agent = Agents[Result.EntityIndex];
+        const auto Row = Result.Values;
         if (MigrationDay) MigrationDay->ApplyAction(Agent.Instance, Row);
         else CrowdSim::ApplyAction(Agent, Row, *Counters);
     }

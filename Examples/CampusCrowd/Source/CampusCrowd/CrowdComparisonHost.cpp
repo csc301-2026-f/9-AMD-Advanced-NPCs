@@ -250,27 +250,29 @@ void ACrowdComparisonHost::BeginPlay()
         for (int32 I = 0; I < ActionSize; ++I) Actions.Add(-1e6f, 1e6f);
         const FInteractionDefinition Definition(TInstancedStruct<FSpace>::Make<FBoxSpace>(Observations),
             TInstancedStruct<FSpace>::Make<FBoxSpace>(Actions));
-        auto* Provider = NewObject<UNNEBatchBackendProvider>(this);
-        Provider->ModelData = ModelData;
-        FNPCBackgroundSchedulerSettings Settings;
-        Settings.WorkerCount = FMath::Clamp(Workers, 1, 64);
-        Settings.MaxBatchSize = FMath::Max(1, MaxBatch);
-        Settings.MaxPendingRows = MaxPendingRows;
-        Settings.MaxPendingBytes = FMath::Max(Settings.MaxPendingBytes,
-            int64(MaxPendingRows) * (ObservationSize + ActionSize) * int64(sizeof(float)) * 2);
-        WorkerCount = Settings.WorkerCount;
-        MaxBatchSize = Settings.MaxBatchSize;
-        FString BucketError;
+        FScholaMassPolicyConfig Config;
+        Config.Model = ModelData;
+        Config.Definition = Definition;
+        Config.DecisionHz = 1.f / PeriodSeconds;
+        Config.ExpectedAgents = AgentCount;
+        Config.ExpectedObservationSize = ObservationSize;
+        Config.ExpectedActionSize = ActionSize;
+        Config.WorkerCount = Workers;
+        Config.MaxBatchSize = MaxBatch;
+        Config.MaxPendingRows = MaxPendingRows;
+        Config.MaxRowsPerFrame = MaxRowsPerFrame;
+        // Keep a completed turn usable until the next retry supersedes its slot.
+        // The turn is still pending at the original junction.
+        if (bTurns) Config.MaxActionAgeMs = 0.f;
+        FString PolicyError;
         Service = GetWorld()->GetSubsystem<UScholaMassInferenceSubsystem>();
-        const int32 Bucket = Service ? Service->AcquireBucket(*Provider, Definition, Settings, BucketError) : INDEX_NONE;
-        if (Bucket == INDEX_NONE) { Fail(TEXT("Background bucket: ") + BucketError); return; }
-        {
-            FScopeLock Lock(&Service->Mutex);
-            Scheduler = Service->Bridge.GetScheduler(Bucket);
-        }
+        Policy = Service ? Service->CreatePolicy(Config, PolicyError) : FScholaMassPolicy();
+        if (!Policy.IsValid()) { Fail(TEXT("ScholaMass policy: ") + PolicyError); return; }
+        WorkerCount = Policy.GetSettings().WorkerCount;
+        MaxBatchSize = Policy.GetSettings().MaxBatchSize;
 
         FScholaInferenceBucketFragment BucketFragment;
-        BucketFragment.BucketId = Bucket;
+        BucketFragment.BucketId = Policy.GetBucketId();
         Shared.Add(Manager.GetOrCreateConstSharedFragment(BucketFragment));
         Shared.Sort();
         Types.Add(FScholaInferenceStateFragment::StaticStruct());
@@ -335,14 +337,7 @@ void ACrowdComparisonHost::BeginPlay()
         Gather->HalfSize = Sync->HalfSize = Move->HalfSize = HalfSize;
         Gather->MigrationDay = MigrationDay.Get();
         Apply->MigrationDay = Sync->MigrationDay = MigrationDay.Get();
-        Gather->MaxRowsPerFrame = MaxRowsPerFrame;
-        if (bTurns)
-        {
-            // Keep a completed decision usable until the next retry supersedes
-            // its slot. The turn is still pending at the original junction.
-            Gather->MaxActionAgeMs = Apply->MaxActionAgeMs = 0.f;
-            Gather->PhaseLayout = ENPCPhaseLayout::PerEntityUniform;
-        }
+        if (bTurns) Gather->PhaseLayout = ENPCPhaseLayout::PerEntityUniform;
         Apply->Counters = Sync->Counters = &Counters;
         Sync->PeriodSeconds = PeriodSeconds;
         Sync->bUseSimulationClock = MigrationFixedStep > 0;
@@ -387,19 +382,15 @@ void ACrowdComparisonHost::BeginPlay()
 FCrowdLosses ACrowdComparisonHost::ReadLosses() const
 {
     FCrowdLosses Losses;
-    if (Scheduler)
+    if (Policy.IsValid())
     {
-        const FNPCBackgroundStats Stats = Scheduler->GetStats();
-        Losses.Rejected = Stats.BusyRejections;
-        Losses.Invalid = Stats.InvalidSubmissions;
-        Losses.Expired = Stats.ExpiredRows;
-        Losses.Failed = Stats.FailedRows;
-    }
-    if (Service)
-    {
-        FScopeLock Lock(&Service->Mutex);
-        Losses.Deferred = Service->Bridge.DeferredRows;
-        Losses.Stale = Service->Bridge.DroppedRows;
+        const FScholaMassPolicyStats Stats = Policy.GetStats();
+        Losses.Rejected = Stats.Scheduler.BusyRejections;
+        Losses.Invalid = Stats.Scheduler.InvalidSubmissions;
+        Losses.Expired = Stats.Scheduler.ExpiredRows;
+        Losses.Failed = Stats.Scheduler.FailedRows;
+        Losses.Deferred = Stats.Deferred;
+        Losses.Stale = Stats.Stale;
     }
     return Losses;
 }
@@ -423,7 +414,7 @@ FString ACrowdComparisonHost::DiagnoseShortfall(const FCrowdLosses& Window, doub
         Causes.Add(FString::Printf(TEXT("per-frame cap: %d rows x %.0f FPS = %s decisions/s max"),
             MaxRowsPerFrame, FramesPerSecond, *Count(FMath::RoundToInt64(MaxRowsPerFrame * FramesPerSecond))));
     if (Window.Stale > 0)
-        Causes.Add(FString::Printf(TEXT("%s results older than %.0f ms discarded"), *Count(Window.Stale), Gather ? Gather->MaxActionAgeMs : 0.f));
+        Causes.Add(FString::Printf(TEXT("%s results older than %.0f ms discarded"), *Count(Window.Stale), Policy.GetMaxActionAgeMs()));
     if (Display.ModelMsPerSecond > .8 * 1000 * WorkerCount)
         Causes.Add(FString::Printf(TEXT("workers %.0f%% busy"), Display.ModelMsPerSecond / (10. * WorkerCount)));
     if (Causes.IsEmpty())
@@ -481,7 +472,7 @@ void ACrowdComparisonHost::SetMode(ECrowdInferenceMode NewMode)
     if (bSplitDemo) UE_LOG(LogTemp, Display, TEXT("Crowd mode: %s"),
         Mode == ECrowdInferenceMode::Background ? TEXT("ScholaMass background") : TEXT("Synchronous"));
     Counters = WindowCounters = CaptureCounters = {};
-    if (Scheduler) WindowSchedulerStart = ModeSchedulerStart = CaptureSchedulerStart = Scheduler->GetStats();
+    if (Policy.IsValid()) WindowSchedulerStart = ModeSchedulerStart = CaptureSchedulerStart = Policy.GetStats().Scheduler;
     WindowLossStart = ModeLossStart = CaptureLossStart = ReadLosses();
     if (MigrationDay && MigrationDay->GetTurns()) WindowTurnRequests = MigrationDay->GetTurns()->Stats.Requested;
     WindowsInMode = 0;
@@ -531,7 +522,6 @@ void ACrowdComparisonHost::RunInference(float DeltaSeconds)
 void ACrowdComparisonHost::UpdateMigrationSchedules(bool bScheduleWalking)
 {
     auto& Manager = EntityManager(GetWorld());
-    FScopeLock Lock(&Service->Mutex);
     if (const auto* Turns = MigrationDay->GetTurns())
     {
         // Keep Mass slots only for students who are waiting for a junction result.
@@ -539,7 +529,7 @@ void ACrowdComparisonHost::UpdateMigrationSchedules(bool bScheduleWalking)
         {
             if (bScheduleWalking && Turns->WantsDecision(Index)) continue;
             const auto Entity = Entities[Index];
-            Service->Bridge.ReleaseSlot(Manager.GetFragmentDataChecked<FScholaInferenceStateFragment>(Entity));
+            Policy.ReleaseSlot(Manager.GetFragmentDataChecked<FScholaInferenceStateFragment>(Entity));
             auto& Schedule = Manager.GetFragmentDataChecked<FScholaInferenceScheduleFragment>(Entity);
             Schedule.PeriodSeconds = 0;
             Schedule.bUrgent = false;
@@ -554,7 +544,7 @@ void ACrowdComparisonHost::UpdateMigrationSchedules(bool bScheduleWalking)
             const int32 Generation = Turns->Generation(Index);
             if (Schedule.PeriodSeconds <= 0 || ScheduledMigrationGenerations[Index] != Generation)
             {
-                Service->Bridge.ReleaseSlot(State);
+                Policy.ReleaseSlot(State);
                 // On the periodic API, an urgent slot makes this one-shot request due.
                 Schedule.PeriodSeconds = 10.f;
                 Schedule.bUrgent = true;
@@ -578,7 +568,7 @@ void ACrowdComparisonHost::UpdateMigrationSchedules(bool bScheduleWalking)
         if ((!bWalking || ScheduledMigrationGenerations[I] != Generation) && Schedule.PeriodSeconds > 0)
         {
             // Invalidate outstanding rows when leaving the outdoor crowd.
-            Service->Bridge.ReleaseSlot(Manager.GetFragmentDataChecked<FScholaInferenceStateFragment>(Entity));
+            Policy.ReleaseSlot(Manager.GetFragmentDataChecked<FScholaInferenceStateFragment>(Entity));
         }
         Schedule.PeriodSeconds = bWalking ? PeriodSeconds : 0;
         ScheduledMigrationGenerations[I] = Generation;
@@ -654,7 +644,7 @@ void ACrowdComparisonHost::CaptureMigrationPerformance(double Now, double FrameM
         if (Sync) CaptureSyncCallsStart = Sync->ModelCalls;
         MigrationDecisionStart = MigrationDay->GetModelDecisions();
         if (MigrationDay->UsesLivePlanner()) CapturePlanningStart = MigrationDay->GetPlanningStats();
-        if (Scheduler) CaptureSchedulerStart = Scheduler->GetStats();
+        if (Policy.IsValid()) CaptureSchedulerStart = Policy.GetStats().Scheduler;
         CaptureLossStart = ReadLosses();
         return;
     }
@@ -702,7 +692,7 @@ void ACrowdComparisonHost::CaptureMigrationPerformance(double Now, double FrameM
     if (Turns)
     {
         const auto& Stats = Turns->Stats;
-        const auto Backend = Scheduler->GetStats();
+        const auto Backend = Policy.GetStats().Scheduler;
         const int64 Calls = Mode == ECrowdInferenceMode::Background
             ? Backend.BackendCalls - CaptureSchedulerStart.BackendCalls : Sync->ModelCalls - CaptureSyncCallsStart;
         const int64 Rows = Mode == ECrowdInferenceMode::Background
@@ -731,9 +721,9 @@ void ACrowdComparisonHost::CaptureMigrationPerformance(double Now, double FrameM
         Root->SetNumberField(TEXT("dropped_rows"), Loss.Lost());
         Root->SetNumberField(TEXT("rejected_requests"), Loss.Rejected);
     }
-    if (Scheduler && Mode == ECrowdInferenceMode::Background)
+    if (Policy.IsValid() && Mode == ECrowdInferenceMode::Background)
     {
-        const auto End = Scheduler->GetStats();
+        const auto End = Policy.GetStats().Scheduler;
         Root->SetNumberField(TEXT("mean_rows_per_model_call"), RowsPerCall(End, CaptureSchedulerStart));
     }
     else if (MigrationDay->UsesModel()) Root->SetNumberField(TEXT("mean_rows_per_model_call"), Decisions > 0 ? 1 : 0);
@@ -789,7 +779,7 @@ void ACrowdComparisonHost::Tick(float DeltaSeconds)
         bCapturing = true;
         CaptureStart = Now;
         CaptureCounters = {};
-        if (Scheduler) CaptureSchedulerStart = Scheduler->GetStats();
+        if (Policy.IsValid()) CaptureSchedulerStart = Policy.GetStats().Scheduler;
         CaptureLossStart = ReadLosses();
     }
     else if (bCapturing)
@@ -821,9 +811,9 @@ void ACrowdComparisonHost::UpdateDisplay(double Now, double FrameMs, double Infe
     Display.MoveMs = WindowMoveMs / WindowFrames;
     Display.DecisionsPerSecond = Decisions / Elapsed;
     Display.LatencyMs = Decisions > 0 ? (Counters.LatencySumMs - WindowCounters.LatencySumMs) / Decisions : 0;
-    if (Scheduler && Mode == ECrowdInferenceMode::Background)
+    if (Policy.IsValid() && Mode == ECrowdInferenceMode::Background)
     {
-        const FNPCBackgroundStats Stats = Scheduler->GetStats();
+        const FNPCBackgroundStats Stats = Policy.GetStats().Scheduler;
         Display.RowsPerModelCall = RowsPerCall(Stats, WindowSchedulerStart);
         Display.ModelMsPerSecond = ServiceMs(Stats, WindowSchedulerStart) / Elapsed;
         WindowSchedulerStart = Stats;
@@ -918,9 +908,9 @@ void ACrowdComparisonHost::WriteReport()
     const FString Shortfall = bTargetMet ? FString() : DiagnoseShortfall(Losses, Mean(CaptureFrameMs));
     if (!bTargetMet) Root->SetStringField(TEXT("shortfall"), Shortfall);
     Root->SetNumberField(TEXT("action_latency_ms_mean"), Decisions > 0 ? CaptureCounters.LatencySumMs / Decisions : 0);
-    if (Scheduler && Mode == ECrowdInferenceMode::Background)
+    if (Policy.IsValid() && Mode == ECrowdInferenceMode::Background)
     {
-        const FNPCBackgroundStats Stats = Scheduler->GetStats();
+        const FNPCBackgroundStats Stats = Policy.GetStats().Scheduler;
         Root->SetNumberField(TEXT("rows_per_model_call"), RowsPerCall(Stats, CaptureSchedulerStart));
         Root->SetNumberField(TEXT("model_calls"), double(Stats.BackendCalls - CaptureSchedulerStart.BackendCalls));
         Root->SetNumberField(TEXT("model_ms_per_second"), ServiceMs(Stats, CaptureSchedulerStart) / Elapsed);

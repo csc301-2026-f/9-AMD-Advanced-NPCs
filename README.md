@@ -137,8 +137,9 @@ performance budget.
 1. Set a `UNPCInferencePolicy` to `Paradigm = Background` with an ONNX model and a backend
    (ORT CPU or BasicCpu).
 2. For Actors, use `UBackgroundStepper` (or write rows directly with `INPCBackgroundRowAgent`).
-   For Mass, derive gather/apply processors from `UScholaMassGatherProcessor` /
-   `UScholaMassApplyProcessor` and give entities the schedule, state and bucket fragments.
+   For Mass, create a policy with `UScholaMassInferenceSubsystem::CreatePolicy` (the model, decision
+   rate and expected crowd size are enough), spawn entities with `FScholaMassPolicy::BatchCreateEntities`,
+   and derive gather/apply processors from `UScholaMassGatherProcessor` / `UScholaMassApplyProcessor`.
 3. The game thread only gathers observation rows and applies action rows; workers run batched model calls.
    Results older than `MaxActionAgeMs` are discarded. Over capacity, requests are rejected as Busy rather
    than queued without limit.
@@ -379,8 +380,7 @@ Scheduling is cooperative: no hard real-time guarantee is claimed.
   After adapting, the chase learner's catch rate still dips at times. The stepper and the Unreal chase test
   have not yet been run on Windows. The tag arena uses UE 5.7 and its own learner.
 - **Background:** ONNX inference runs on CPU. Background actions arrive at least one frame after their
-  observation. The CampusCrowd measurements used one Linux machine. Set the Mass gather processor's
-  `MaxRowsPerFrame` at or below the scheduler's `MaxPendingRows`.
+  observation. The CampusCrowd measurements used one Linux machine.
 - **Shared Policy:** the Lyra demo runs locally in Standalone PIE with deterministic, untrained ONNX
   models, one per Architecture C head. Networked gameplay is unsupported and unverified. A timer drives
   behavior changes, not perception. Steering has no navigation or obstacle avoidance; managed bots do
