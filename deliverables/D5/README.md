@@ -19,7 +19,7 @@ not how it's built.
 | --- | --- | ---: | --- | --- |
 | Introduction | [title](index.html#title), [partner](index.html#partner), [how Schola works](index.html#how-schola-works), [four problems](index.html#problems), [our solution](index.html#our-solution) | 2:00 | Jace | Done |
 | 1 · Adaptive NPCs | [divider](index.html#adaptive), [what changes](index.html#adaptive-change), [demo](index.html#adaptive-demo), [how a developer uses it](index.html#adaptive-use), [everyday situations](index.html#adaptive-scenarios), [does it adapt?](index.html#adaptive-proof) | 2:05 | Adaptive | Needs the demo clip |
-| 2 · Background NPCs | [divider](index.html#background), [what changes](index.html#background-solution), [demo](index.html#background-demo), [everyday situations](index.html#background-scenarios) | 1:45 | Background | Slots |
+| 2 · Background NPCs | [divider](index.html#background), [what changes](index.html#background-solution), [demo](index.html#background-demo), [using it](index.html#background-scenarios) | 1:45 | Background | Done |
 | 3 · Shared Policy NPCs | [divider](index.html#shared), [what it does](index.html#shared-how), [five designs](index.html#shared-designs), [benchmark results](index.html#shared-results), [how it is built](index.html#shared-build), [demo](index.html#shared-demo), [everyday situations](index.html#shared-scenarios) | 1:55 | Shared Policy | Done. The clip is trimmed in the page (see [assets](assets/README.md)) |
 | 4 · Event NPCs | [divider](index.html#event), [demo](index.html#event-demo), [everyday situations](index.html#event-scenarios) | 1:15 | Event | Slots |
 | Closing | [getting started](index.html#get-it), [thank you](index.html#thanks) | 0:30 | Team | Done |
