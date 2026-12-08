@@ -255,52 +255,82 @@
         <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>Problem 2 of 4</span></header>
         <p class="eyebrow">Problem 2 · Crowds don't scale</p>
         <h2 id="background-heading">Background NPCs<span class="accent">.</span></h2>
-        <p class="intro">Thousands of agents deciding without slowing the simulation down.</p>
+        <p class="intro">Crowd decisions run in batches while the simulation keeps moving.</p>
         <p class="divider-time">Max Xu</p>
-        <aside class="speaker-notes" data-time="0:05">Background team: check the names and the one-line promise.</aside>
+        <aside class="speaker-notes" data-time="0:05">Hi, I’m Max. Here’s how Background NPCs help us simulate much larger crowds.</aside>
       </section>
 
       <section class="slide" id="background-solution" aria-labelledby="background-solution-heading" data-title="Background: what changes" data-section="Background NPCs">
         <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>2 · Background NPCs</span></header>
-        <div class="slot">
-          <span class="slot-owner">Background NPCs · 0:25</span>
-          <h3 id="background-solution-heading">What changes for the developer</h3>
-          <ul>
-            <li>Before and after, in plain words: characters wait their turn on the main loop vs. decide together in the background</li>
-            <li>The benefit in one number a non-technical viewer feels, e.g. 20,000 characters at 60 frames per second instead of 10</li>
-            <li>No class names, threads or batching jargon on screen</li>
-          </ul>
-          <p class="slot-known">Reusable: the before/after layout on slide 7 (class <code>before-after</code>).</p>
+        <h2 id="background-solution-heading">What changes</h2>
+        <div class="before-after">
+          <div class="before">
+            <span class="ba-label">Before</span>
+            <p>Schola waits for each agent’s decision before finishing the frame.</p>
+          </div>
+          <div class="after">
+            <span class="ba-label">With Background NPCs</span>
+            <p>Groups of agents decide in the background. The simulation applies the answers as they arrive.</p>
+          </div>
         </div>
-        <aside class="speaker-notes" data-time="0:25">Background team: replace this slot.</aside>
+        <aside class="speaker-notes" data-time="0:25">We built this for researchers and developers simulating tens or hundreds of thousands of characters. In the original setup, Schola runs one decision at a time on the game thread, leaving less time to update the world. We connect Unreal Mass, which stores crowd data efficiently, to Schola’s background batching.</aside>
       </section>
 
       <section class="slide" id="background-demo" aria-labelledby="background-demo-heading" data-title="Background: demo" data-section="Background NPCs">
         <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>2 · Background NPCs</span></header>
-        <div class="slot">
-          <span class="slot-owner">Background NPCs · 0:55</span>
-          <h3 id="background-demo-heading">Demo, from the user's side</h3>
-          <ul>
-            <li>A recorded clip with captions for what to watch, like slide 8 (class <code>clip-layout</code>)</li>
-            <li>Realistic data: CampusCrowd's students on the North Campus model, not test values</li>
-            <li>Show the on/off comparison and what the viewer should notice</li>
-          </ul>
-          <p class="slot-known">Existing clips: <code>../D4/assets/campus-crowd-*.mp4</code>.</p>
+        <p class="eyebrow">CampusCrowd demo</p>
+        <h2 id="background-demo-heading">100,000 students head to class</h2>
+        <div class="clip-layout">
+          <div>
+            <figure class="clip">
+              <video controls muted playsinline preload="metadata"
+                     src="../D4/assets/campus-crowd-100000-students-first-class.mp4"
+                     poster="../D4/assets/campus-crowd-100000-students-first-class.jpg"
+                     aria-label="100,000 simulated students walking to class at the University of Toronto"></video>
+              <div class="clip-missing"><strong>CampusCrowd recording unavailable</strong></div>
+            </figure>
+          </div>
+          <figure class="background-benchmark">
+            <p>Game-thread time spent on AI decisions</p>
+            <div class="background-bar">
+              <label for="background-batched-cost">Background batching <strong>4.4 ms/frame</strong></label>
+              <meter id="background-batched-cost" min="0" max="14" value="4.4"></meter>
+            </div>
+            <div class="background-bar">
+              <label for="background-sync-cost">One at a time <strong>13.2 ms/frame</strong></label>
+              <meter id="background-sync-cost" min="0" max="14" value="13.2"></meter>
+            </div>
+          </figure>
         </div>
-        <aside class="speaker-notes" data-time="0:55">Background team: replace this slot.</aside>
+        <aside class="speaker-notes" data-time="0:55">[Play the clip.]
+Here’s CampusCrowd. A hundred thousand simulated students are heading to their first class at the University of Toronto. The colours show which building each student is heading to. When several paths are available at a junction, the model helps the student choose a turn. We gather the students who need a decision, queue their requests, run them in batches, and give each student their result on a later frame.
+
+[Point to the chart.]
+In a separate test with three hundred thousand students and rendering turned off, both modes handled about ninety-six hundred and fifty turns per second. Near the slow end of the measured frames, AI decisions took about thirteen milliseconds on the game thread one at a time, and about four with batching.</aside>
       </section>
 
-      <section class="slide" id="background-scenarios" aria-labelledby="background-scenarios-heading" data-title="Background: everyday situations" data-section="Background NPCs">
+      <section class="slide" id="background-scenarios" aria-labelledby="background-scenarios-heading" data-title="Background: using it in CampusCrowd" data-section="Background NPCs">
         <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>2 · Background NPCs</span></header>
-        <div class="slot">
-          <span class="slot-owner">Background NPCs · 0:20</span>
-          <h3 id="background-scenarios-heading">Everyday situations and errors</h3>
-          <ul>
-            <li>Two to four "what happens when…" rows, like slide 10: more characters than the system can handle, a late answer, switching it off</li>
-            <li>Only behaviour that works today</li>
-          </ul>
+        <h2 id="background-scenarios-heading">Using it in CampusCrowd</h2>
+        <div class="background-use">
+          <div>
+            <h3>Provide an input and use the result</h3>
+            <pre><code>// When a student needs a turn
+MigrationDay-&gt;WriteObservation(Agent.Instance, Row);
+
+// When the model answers
+MigrationDay-&gt;ApplyAction(Agent.Instance, Row);</code></pre>
+          </div>
+          <table class="comparison-table scenario-table">
+            <caption class="sr-only">How CampusCrowd handles delays and rejected requests</caption>
+            <thead><tr><th scope="col">What happens when…</th><th scope="col">CampusCrowd’s response</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">A turn answer is pending</th><td>The student waits at the junction. The simulation keeps running.</td></tr>
+              <tr><th scope="row">The queue is full</th><td>CampusCrowd retries the turn request.</td></tr>
+            </tbody>
+          </table>
         </div>
-        <aside class="speaker-notes" data-time="0:20">Background team: replace this slot.</aside>
+        <aside class="speaker-notes" data-time="0:20">Once the model is connected, CampusCrowd supplies what the student sees and uses the answer to pick a turn. Schola handles the batching and delivers each result. While a turn is pending, the student waits at the junction. If the queue fills up, CampusCrowd retries. That’s Background NPCs.</aside>
       </section>
 
       <!-- ============ 3. SHARED POLICY NPCs (1:55) ============ -->

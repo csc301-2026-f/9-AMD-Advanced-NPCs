@@ -167,3 +167,18 @@
 .shp-steps strong { display: block; font-size: 26px; font-weight: 600; margin-bottom: 6px; }
 .shp-steps strong::before { content: counter(shp) ". "; color: var(--new-edge); }
 .shp-steps span { display: block; font-size: 21px; line-height: 1.35; color: var(--muted); }
+
+/* Background NPCs */
+#background-solution .before-after > div { padding: 32px; }
+#background-solution .before-after p { margin: 0; font-size: 30px; line-height: 1.4; }
+.background-benchmark { margin: 0; padding-top: 18px; border-top: 2px solid var(--ink); }
+.background-benchmark p { margin-bottom: 20px; font-size: 21px; }
+.background-bar { margin-bottom: 16px; }
+.background-bar label { display: flex; justify-content: space-between; gap: 16px; font-size: 23px; }
+.background-bar meter { display: block; width: 100%; height: 24px; }
+.background-bar meter::-webkit-meter-bar { border: 0; border-radius: 0; background: var(--existing); }
+.background-bar meter::-webkit-meter-optimum-value { background: var(--new-edge); }
+.background-bar meter::-moz-meter-bar { background: var(--new-edge); }
+.background-use { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: start; }
+.background-use pre { margin: 0; padding: 24px; background: var(--existing); font-size: 20px; line-height: 1.6; }
+.background-use .scenario-table th:first-child { width: 42%; }
