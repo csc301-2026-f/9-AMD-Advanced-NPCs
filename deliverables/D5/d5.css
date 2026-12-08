@@ -1,0 +1,169 @@
+/* D5 recorded walkthrough: additions on top of the shared deck styles (styles.css).
+   Spacing scale: 8 / 12 / 16 / 24 / 32 / 48. Colours reuse the deck tokens:
+   --ink text, --muted secondary, --accent and #936025 for our work, #ebe8dc for existing Schola. */
+
+:root { --existing: #ebe8dc; --new: #f6e7c8; --new-edge: #936025; }
+
+/* Cover: the four character types instead of a big number */
+.d5-cover-mark ol { list-style: none; margin: 16px 0 0; padding: 0; counter-reset: type; }
+.d5-cover-mark li { counter-increment: type; font-size: 40px; line-height: 1.5; letter-spacing: -.02em; }
+.d5-cover-mark li::before { content: counter(type); display: inline-block; width: 48px; color: var(--accent); font-weight: 300; }
+
+/* Partner */
+.partner-grid { display: grid; grid-template-columns: 1fr 1.15fr 1fr; gap: 32px; flex: 1; align-items: stretch; }
+.partner-card { border-top: 4px solid var(--line); background: var(--existing); padding: 24px 32px; }
+.partner-card.is-product { border-top-color: var(--new-edge); background: var(--new); }
+.card-kicker { display: block; font-size: 17px; font-weight: 600; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin-bottom: 8px; }
+.partner-card h3 { font-size: 40px; margin-bottom: 16px; }
+.partner-card p { font-size: 23px; line-height: 1.45; margin: 0; }
+.fact-list { margin: 0; padding-left: 24px; }
+.fact-list li { font-size: 21px; line-height: 1.4; margin-bottom: 12px; color: #3d544d; }
+.user-list { margin: 8px 0 0; }
+.user-list dt { font-size: 25px; font-weight: 600; margin-top: 16px; }
+.user-list dd { margin: 4px 0 0; font-size: 21px; line-height: 1.4; color: #3d544d; }
+
+/* Icons (inline SVG) */
+.ic-npc { fill: var(--accent); stroke: var(--ink); stroke-width: 2; }
+.ic-npc-sm circle { fill: var(--accent); stroke: var(--ink); stroke-width: 1.5; }
+.ic-file { fill: var(--paper); stroke: var(--ink); stroke-width: 2.5; }
+.ic-lock { fill: var(--ink); }
+.ic-line { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.ic-line-light { fill: none; stroke: var(--paper); stroke-width: 2; stroke-linecap: round; }
+.ic-plus { font-size: 20px; font-weight: 700; fill: var(--new-edge); }
+.ic-z { font-size: 16px; font-weight: 700; fill: var(--muted); }
+.ic-z-sm { font-size: 12px; }
+
+/* How Schola works: three steps with arrows between them */
+.flow3 { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 48px; }
+.flow3 li { position: relative; border-top: 2px solid var(--ink); padding-top: 24px; }
+.flow3 li + li::before { content: "→"; position: absolute; left: -40px; top: 56px; font-size: 32px; color: var(--muted); }
+.flow3 svg { width: 120px; height: 80px; display: block; margin-bottom: 16px; }
+.flow-step { display: block; font-size: 18px; font-weight: 600; text-transform: uppercase; letter-spacing: .1em; color: var(--new-edge); margin-bottom: 8px; }
+.flow3 h3 { font-size: 30px; margin-bottom: 12px; }
+.flow3 p { font-size: 23px; color: #3d544d; margin: 0; }
+
+/* Four problems */
+.problem-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px; flex: 1; }
+.problem-grid li { position: relative; border-top: 4px solid var(--ink); padding-top: 24px; }
+.problem-number { position: absolute; top: 20px; right: 0; font-size: 48px; font-weight: 300; color: var(--new-edge); line-height: 1; }
+.problem-grid svg { width: 64px; height: 64px; display: block; margin-bottom: 16px; }
+.problem-grid h3 { font-size: 28px; margin-bottom: 12px; }
+.problem-grid p { font-size: 22px; line-height: 1.45; color: #3d544d; margin: 0; }
+
+/* Our solution: characters on top, our blocks, Schola underneath */
+.stack { display: flex; flex-direction: column; gap: 12px; }
+.band { padding: 16px 24px; font-size: 23px; font-weight: 600; text-align: center; border: 2px solid var(--ink); }
+.band-game { background: var(--ink); color: var(--paper); }
+.band-schola { background: var(--existing); color: var(--ink); }
+.block-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.block { position: relative; background: var(--accent); border: 2px solid var(--new-edge); padding: 24px; min-height: 210px; display: flex; flex-direction: column; }
+.block-number { position: absolute; top: 16px; right: 20px; font-size: 32px; font-weight: 300; color: #7a4f1c; }
+.block h3 { font-size: 28px; margin-bottom: 8px; color: var(--ink); }
+.block p { font-size: 21px; line-height: 1.35; margin: 0 0 16px; color: #3a2a0f; }
+.block code { margin-top: auto; font-family: "Cascadia Mono", Menlo, Consolas, monospace; font-size: 15px; color: #5a3d12; overflow-wrap: anywhere; }
+
+/* Problem dividers */
+.problem-divider .eyebrow { margin-top: auto; color: var(--accent); }
+.problem-divider h2 { margin-top: 0; }
+
+/* Before / after reads larger here: three short lines each */
+#adaptive-change .before-after { flex: 1; align-items: stretch; margin-top: 8px; }
+#adaptive-change .before-after > div { padding: 32px 48px; }
+#adaptive-change .before-after li { font-size: 28px; margin-bottom: 16px; }
+#adaptive-change .ba-label { font-size: 20px; margin-bottom: 24px; }
+
+/* Demo clip with captions */
+.clip-layout { display: grid; grid-template-columns: 1.6fr 1fr; gap: 48px; align-items: start; }
+.clip { position: relative; margin: 0; aspect-ratio: 16 / 9; background: var(--ink); }
+.clip video { width: 100%; height: 100%; display: block; object-fit: contain; background: #000; }
+.clip-missing { display: none; position: absolute; inset: 0; flex-direction: column; align-items: center; justify-content: center; gap: 8px; border: 2px dashed #b9a57a; background: #fbf4e3; color: #7a5a1c; text-align: center; }
+.clip-missing span { font-size: 18px; text-transform: uppercase; letter-spacing: .1em; }
+.clip-missing strong { font-family: "Cascadia Mono", Menlo, Consolas, monospace; font-size: 22px; font-weight: 600; }
+.clip.is-missing video { visibility: hidden; }
+.clip.is-missing .clip-missing { display: flex; }
+.clip-steps { list-style: none; margin: 0; padding: 0; }
+.clip-steps li { display: grid; grid-template-columns: 64px 1fr; gap: 16px; padding: 16px 0; border-top: 1px solid var(--line); }
+.clip-steps span { color: var(--new-edge); font-variant-numeric: tabular-nums; font-size: 20px; padding-top: 3px; }
+.clip-steps p { margin: 0; font-size: 22px; line-height: 1.4; }
+
+/* How a developer uses it */
+.use-steps { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 48px; }
+.use-steps li { border-top: 2px solid var(--ink); padding-top: 24px; }
+.use-steps h3 { font-size: 32px; margin-bottom: 12px; }
+.use-steps p { font-size: 24px; color: #3d544d; margin: 0; }
+
+/* Everyday situations: two columns only, no highlighted third column */
+.scenario-table th[scope="row"] { font-weight: 600; color: var(--ink); }
+.scenario-table td { color: #3d544d; }
+.scenario-table th, .scenario-table td { padding: 20px 22px; }
+
+.slot code { font-family: "Cascadia Mono", Menlo, Consolas, monospace; font-size: .85em; }
+
+/* Fill the 1600×900 stage: larger content on the sparse intro slides */
+.partner-grid { margin-top: 8px; }
+.partner-card { padding: 32px; }
+.fact-list li { font-size: 24px; margin-bottom: 16px; }
+.partner-card p { font-size: 26px; }
+.user-list dt { font-size: 28px; margin-top: 24px; }
+.user-list dd { font-size: 24px; }
+.flow3 { margin-top: 24px; }
+.flow3 svg { width: 180px; height: 120px; margin-bottom: 24px; }
+.flow3 li + li::before { top: 80px; font-size: 40px; }
+.flow3 h3 { font-size: 34px; }
+.flow3 p { font-size: 25px; }
+.problem-grid { margin-top: 16px; }
+.problem-grid svg { width: 96px; height: 96px; margin-bottom: 24px; }
+.problem-number { font-size: 64px; }
+.problem-grid h3 { font-size: 32px; }
+.problem-grid p { font-size: 25px; }
+.stack { flex: 1; gap: 16px; }
+.band { padding: 24px; font-size: 26px; }
+.block-row { flex: 1; gap: 16px; }
+.block { min-height: 300px; padding: 32px 24px; }
+.block h3 { font-size: 32px; }
+.block p { font-size: 24px; }
+.block code { font-size: 16px; }
+.block h3 { padding-right: 40px; }
+.use-steps { margin-top: 24px; }
+.use-steps h3 { font-size: 36px; }
+.use-steps p { font-size: 27px; }
+.scenario-table { font-size: 25px; }
+
+/* Shared Policy: one model call per bot, against one per behaviour */
+.shp-compare { flex: 1; align-items: stretch; margin-top: 8px; }
+.shp-compare > div { display: flex; flex-direction: column; padding: 28px 40px; }
+.shp-compare .ba-label { font-size: 20px; margin-bottom: 20px; }
+.shp-lanes { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.shp-lanes li { display: grid; grid-template-columns: 300px 40px 1fr; align-items: center; }
+.shp-bots { display: flex; flex-wrap: wrap; gap: 8px; }
+.shp-bot { padding: 8px 16px; border-radius: 999px; background: var(--ink); color: var(--paper); font-size: 20px; font-weight: 600; white-space: nowrap; }
+.shp-bot.is-chase { background: var(--new-edge); }
+.shp-arrow { position: relative; display: block; height: 2px; background: var(--muted); margin: 0 6px; }
+.shp-arrow::after { content: ""; position: absolute; right: -2px; top: -6px; border-left: 10px solid var(--muted); border-top: 7px solid transparent; border-bottom: 7px solid transparent; }
+.shp-model { padding: 12px 16px; border: 2px solid var(--ink); background: var(--paper); font-size: 22px; font-weight: 600; text-align: center; }
+.shp-count { margin: auto 0 0; font-size: 26px; color: var(--muted); }
+.shp-count strong { font-size: 72px; font-weight: 300; line-height: 1; color: var(--ink); margin-right: 12px; }
+.after .shp-count strong { color: var(--new-edge); }
+.shp-note { margin: 8px 0 0; font-size: 23px; line-height: 1.4; }
+
+/* The recording is a full macOS screen capture; crop away the menu bar and Dock without re-encoding */
+#shared-demo .clip video { object-fit: cover; object-position: 50% 26%; }
+/* A wider clip keeps the dashboard's counters readable; shorter captions keep the column inside the slide */
+#shared-demo .clip-layout { grid-template-columns: 920px 1fr; gap: 40px; }
+
+/* Shared Policy: five designs, implementation diagram and steps */
+.shp-designs { list-style: none; margin: 8px 0 16px; padding: 0; display: grid; gap: 8px; }
+.shp-designs li { display: grid; grid-template-columns: 52px 330px 1fr 290px; align-items: center; gap: 22px; padding: 9px 22px; background: var(--existing); border-left: 6px solid transparent; }
+.shp-designs li.is-chosen { background: var(--new); border-left-color: var(--new-edge); }
+.shp-letter { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--ink); color: var(--paper); font-size: 24px; font-weight: 600; }
+.is-chosen .shp-letter { background: var(--new-edge); }
+.shp-designs strong { font-size: 25px; font-weight: 600; }
+.shp-designs span { font-size: 22px; line-height: 1.35; color: var(--muted); }
+.shp-designs em { font-size: 20px; font-style: normal; font-weight: 600; text-align: right; color: var(--muted); }
+.shp-designs .is-chosen em { color: var(--new-edge); }
+.shp-diagram { display: block; width: 100%; height: auto; }
+.shp-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 24px; counter-reset: shp; }
+.shp-steps li { border-top: 2px solid var(--ink); padding-top: 14px; counter-increment: shp; }
+.shp-steps strong { display: block; font-size: 26px; font-weight: 600; margin-bottom: 6px; }
+.shp-steps strong::before { content: counter(shp) ". "; color: var(--new-edge); }
+.shp-steps span { display: block; font-size: 21px; line-height: 1.35; color: var(--muted); }

@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Advanced NPCs for AMD Schola: a recorded walkthrough for people new to the project.">
+  <title>Advanced NPCs · Recorded walkthrough</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="d5.css">
+  <script src="slideshow.js" defer></script>
+</head>
+<body>
+  <main id="deck" aria-label="Advanced NPCs for AMD Schola, recorded walkthrough">
+    <div id="stage">
+      <!-- Recorded video, under 10 minutes. Audience: non-technical (an executive or a potential customer).
+           Show what works today; never mention deliverables, user stories, sprints or future features.
+           data-time is the narration budget (N shows it). Budgets total 9:30.
+           Slides with class "slot" belong to a subteam: replace the slot, keep the id and budget. -->
+
+      <!-- ============ INTRODUCTION (2:00) ============ -->
+      <section class="slide cover dark" id="title" aria-labelledby="title-heading" data-title="Advanced NPCs for AMD Schola" data-section="Introduction">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>Team 9 · in partnership with AMD</span></header>
+        <div class="cover-content">
+          <div>
+            <p class="eyebrow">Advanced NPCs for AMD Schola</p>
+            <h1 id="title-heading">Learning agents<br>that do more<span class="accent">.</span></h1>
+            <p class="lead">Four new kinds of reinforcement-learning agent<br>for simulations built in Unreal Engine.</p>
+          </div>
+          <div class="cover-mark d5-cover-mark" aria-hidden="true">
+            <span>FOUR AGENT TYPES</span>
+            <ol><li>Adaptive</li><li>Background</li><li>Shared Policy</li><li>Event</li></ol>
+          </div>
+        </div>
+        <div class="cover-meta"><span>Team 9 · University of Toronto</span><span>Partner: AMD</span></div>
+        <aside class="speaker-notes" data-time="0:10">One line: who we are, who we built this for, and what it is.</aside>
+      </section>
+
+      <section class="slide" id="partner" aria-labelledby="partner-heading" data-title="Who we built this for" data-section="Introduction">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>Introduction</span></header>
+        <p class="eyebrow">Our partner</p>
+        <h2 id="partner-heading">AMD, and its free toolkit for simulation AI</h2>
+        <div class="partner-grid">
+          <div class="partner-card">
+            <span class="card-kicker">The company</span>
+            <h3>AMD</h3>
+            <ul class="fact-list">
+              <li>Designs the processors and graphics chips in PCs, PlayStation 5 and Xbox Series X|S</li>
+              <li>Founded 1969 · headquartered in Santa Clara, California · a major engineering site in Markham, Ontario</li>
+              <li>Publishes free, open-source tools for developers (GPUOpen)</li>
+            </ul>
+          </div>
+          <div class="partner-card is-product">
+            <span class="card-kicker">The product we extended</span>
+            <h3>Schola</h3>
+            <p>AMD's free plugin that brings <b>reinforcement learning</b> to <b>Unreal Engine</b>. Developers train agents (NPCs) that learn a behaviour from rewards, instead of scripting every move by hand.</p>
+          </div>
+          <div class="partner-card">
+            <span class="card-kicker">Who uses it</span>
+            <dl class="user-list">
+              <dt>Simulation and game developers</dt><dd>want agents that behave well without scripting every situation</dd>
+              <dt>AI researchers</dt><dd>run reinforcement learning experiments in realistic 3D worlds</dd>
+            </dl>
+          </div>
+        </div>
+        <aside class="speaker-notes" data-time="0:30">Partner context the rubric asks for: organization, size and history, location, the product, and its users. Name the AMD contact the team worked with if the partner agrees. Facts to keep current: founded 1969, Santa Clara headquarters, Markham site, chips in PS5 and Xbox Series X|S.</aside>
+      </section>
+
+      <section class="slide" id="how-schola-works" aria-labelledby="how-heading" data-title="How Schola works today" data-section="Introduction">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>Introduction</span></header>
+        <p class="eyebrow">How Schola works today</p>
+        <h2 id="how-heading">Train, then export, then run</h2>
+        <ol class="flow3">
+          <li>
+            <svg viewBox="0 0 120 80" aria-hidden="true"><circle cx="34" cy="40" r="16" class="ic-npc"/><path d="M58 40h26" class="ic-line"/><path d="M78 32l8 8-8 8" class="ic-line"/><text x="98" y="47" class="ic-plus">+1</text></svg>
+            <span class="flow-step">1 · Train</span>
+            <h3>It learns from reward</h3>
+            <p>The agent acts thousands of times and is rewarded for good outcomes, like catching a target.</p>
+          </li>
+          <li>
+            <svg viewBox="0 0 120 80" aria-hidden="true"><rect x="38" y="14" width="44" height="54" rx="4" class="ic-file"/><path d="M48 30h24M48 40h24M48 50h16" class="ic-line"/><circle cx="84" cy="62" r="11" class="ic-lock"/><path d="M80 62h8M84 58v8" class="ic-line-light"/></svg>
+            <span class="flow-step">2 · Export</span>
+            <h3>The policy is frozen</h3>
+            <p>The trained policy, the network that maps observations to actions, becomes a fixed model file.</p>
+          </li>
+          <li>
+            <svg viewBox="0 0 120 80" aria-hidden="true"><rect x="14" y="12" width="92" height="56" rx="4" class="ic-file"/><circle cx="36" cy="44" r="7" class="ic-npc"/><circle cx="60" cy="44" r="7" class="ic-npc"/><circle cx="84" cy="44" r="7" class="ic-npc"/><path d="M36 30v-6M60 30v-6M84 30v-6" class="ic-line"/></svg>
+            <span class="flow-step">3 · Run</span>
+            <h3>Agents query the policy</h3>
+            <p>Every step, each agent sends its observations and gets an action back, one agent at a time.</p>
+          </li>
+        </ol>
+        <div class="takeaway"><span>Works well for</span><p>A few agents with one fixed task each.</p></div>
+        <aside class="speaker-notes" data-time="0:30">Build intuition before naming any problem: train, export, run. Name the terms (reward, policy, observations, actions) once each; skip deeper detail like ONNX or gRPC.</aside>
+      </section>
+
+      <section class="slide" id="problems" aria-labelledby="problems-heading" data-title="Four problems" data-section="Introduction">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>Introduction</span></header>
+        <p class="eyebrow">Where it breaks down</p>
+        <h2 id="problems-heading">Four things Schola can't do on its own</h2>
+        <ol class="problem-grid">
+          <li>
+            <span class="problem-number">1</span>
+            <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="16" y="28" width="32" height="26" rx="3" class="ic-file"/><path d="M22 28v-8a10 10 0 0 1 20 0v8" class="ic-line"/></svg>
+            <h3>Agents stop learning</h3>
+            <p>Once deployed, the policy is fixed. When the environment changes, the agent can't adapt.</p>
+          </li>
+          <li>
+            <span class="problem-number">2</span>
+            <svg viewBox="0 0 64 64" aria-hidden="true"><g class="ic-npc-sm"><circle cx="14" cy="20" r="5"/><circle cx="32" cy="16" r="5"/><circle cx="50" cy="22" r="5"/><circle cx="20" cy="38" r="5"/><circle cx="40" cy="36" r="5"/><circle cx="12" cy="54" r="5"/><circle cx="30" cy="54" r="5"/><circle cx="50" cy="52" r="5"/></g></svg>
+            <h3>Crowds don't scale</h3>
+            <p>Agents wait their turn on the engine's main loop. Thousands of them drag the frame rate down.</p>
+          </li>
+          <li>
+            <span class="problem-number">3</span>
+            <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="12" cy="16" r="6" class="ic-npc"/><rect x="26" y="10" width="12" height="12" class="ic-npc"/><path d="M52 10l7 12H45z" class="ic-npc"/><rect x="4" y="40" width="16" height="16" rx="2" class="ic-file"/><rect x="24" y="40" width="16" height="16" rx="2" class="ic-file"/><rect x="44" y="40" width="16" height="16" rx="2" class="ic-file"/><path d="M12 24v14M32 24v14M52 24v14" class="ic-line"/></svg>
+            <h3>One policy per role</h3>
+            <p>A team of scouts, medics and fighters needs a separate model per role, so the cost grows with every role.</p>
+          </li>
+          <li>
+            <span class="problem-number">4</span>
+            <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="28" cy="34" r="20" class="ic-file"/><path d="M28 22v12l8 6" class="ic-line"/><text x="46" y="16" class="ic-z">z</text><text x="54" y="8" class="ic-z ic-z-sm">z</text></svg>
+            <h3>Always deciding</h3>
+            <p>Every agent picks an action every step, even when nothing around it has changed.</p>
+          </li>
+        </ol>
+        <aside class="speaker-notes" data-time="0:35">One sentence per card, each with who it hurts: agents can't follow a changing environment (1); large simulations can't scale (2); teams pay for every extra role (3); compute is wasted on idle agents (4). Each problem gets its own section, in this order.</aside>
+      </section>
+
+      <section class="slide" id="our-solution" aria-labelledby="solution-heading" data-title="Our solution" data-section="Introduction">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>Introduction</span></header>
+        <p class="eyebrow">What we built</p>
+        <h2 id="solution-heading">Four new building blocks inside Schola</h2>
+        <div class="stack" role="img" aria-labelledby="stack-desc">
+          <p class="sr-only" id="stack-desc">The developer's agents sit on top. Below them are four new building blocks built by our team, one per problem. They plug into AMD's existing Schola plugin at the bottom.</p>
+          <div class="band band-game">Your agents, in any Unreal simulation</div>
+          <div class="block-row">
+            <div class="block"><span class="block-number">1</span><h3>Adaptive NPCs</h3><p>keep learning while the simulation runs</p><code>UAdaptiveStepper · URLToolsNPCPolicy</code></div>
+            <div class="block"><span class="block-number">2</span><h3>Background NPCs</h3><p>huge crowds, off the main loop</p><code>UBackgroundStepper · ScholaMass</code></div>
+            <div class="block"><span class="block-number">3</span><h3>Shared Policy NPCs</h3><p>one policy for every role</p><code>UNNESharedPolicy · USharedPolicyStepper</code></div>
+            <div class="block"><span class="block-number">4</span><h3>Event NPCs</h3><p>decide only when something happens</p><code>UEventStepper</code></div>
+          </div>
+          <div class="band band-schola">AMD Schola: training, running policies, connecting agents to the engine</div>
+        </div>
+        <div class="legend-row"><span class="is-new">Built by our team</span><span class="is-existing">AMD's existing Schola</span></div>
+        <aside class="speaker-notes" data-time="0:15">Draw the boundary: Schola is AMD's; the four amber blocks are ours, written as new classes that plug into Schola. Developers add them to agents they already have. Then: "Let's take the problems one at a time."</aside>
+      </section>
+
+      <!-- ============ 1. ADAPTIVE NPCs (2:05) ============ -->
+      <section class="slide dark divider problem-divider" id="adaptive" aria-labelledby="adaptive-heading" data-title="1 · Agents stop learning" data-section="Adaptive NPCs">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>Problem 1 of 4</span></header>
+        <p class="eyebrow">Problem 1 · Agents stop learning</p>
+        <h2 id="adaptive-heading">Adaptive NPCs<span class="accent">.</span></h2>
+        <p class="intro">Agents that keep learning online, while the simulation runs.</p>
+        <p class="divider-time">Jace Mu · Jason Panusopone · Chloe Lee · Olivia Markow</p>
+        <aside class="speaker-notes" data-time="0:05">Name the problem and the solution in one breath.</aside>
+      </section>
+
+      <section class="slide" id="adaptive-change" aria-labelledby="adaptive-change-heading" data-title="Adaptive: what changes" data-section="Adaptive NPCs">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>1 · Adaptive NPCs</span></header>
+        <p class="eyebrow">What changes</p>
+        <h2 id="adaptive-change-heading">Training moves inside the simulation</h2>
+        <div class="before-after">
+          <div class="before">
+            <span class="ba-label">Before</span>
+            <ol>
+              <li>Training happens offline, in a separate Python process.</li>
+              <li>The deployed policy behaves the same way forever.</li>
+              <li>Fixing a weakness means retraining and redeploying.</li>
+            </ol>
+          </div>
+          <div class="after">
+            <span class="ba-label">With Adaptive NPCs</span>
+            <ol>
+              <li>Reinforcement learning runs inside Unreal, in C++. No Python needed.</li>
+              <li>The agent keeps improving from every episode.</li>
+              <li>The simulation stays smooth: training runs in the background.</li>
+            </ol>
+          </div>
+        </div>
+        <aside class="speaker-notes" data-time="0:20">Before, then after. Stress the benefit: the agent follows changes in its environment without a retrain-and-redeploy cycle.</aside>
+      </section>
+
+      <section class="slide" id="adaptive-demo" aria-labelledby="adaptive-demo-heading" data-title="Adaptive: demo" data-section="Adaptive NPCs">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>1 · Adaptive NPCs</span></header>
+        <p class="eyebrow">Demo · a pursuit task</p>
+        <h2 id="adaptive-demo-heading">A chaser that adapts to a new strategy</h2>
+        <div class="clip-layout">
+          <figure class="clip">
+            <video controls muted playsinline preload="metadata" src="assets/adaptive-chase-demo.mp4" aria-label="Recording of the chase demo in Unreal Engine"></video>
+            <div class="clip-missing" aria-hidden="true"><span>Screen recording</span><strong>assets/adaptive-chase-demo.mp4</strong><span>NativeLearning chase demo · about 45 s</span></div>
+          </figure>
+          <ol class="clip-steps">
+            <li><span>0:00</span><p><b>Red</b> chases, <b>green</b> runs. The chaser has already learned the runner's right-turn strategy.</p></li>
+            <li><span>0:10</span><p>Learning is frozen, like a deployed policy. The runner now flees to the corners.</p></li>
+            <li><span>0:20</span><p>The catch rate drops and stays low.</p></li>
+            <li><span>0:30</span><p>Learning back on: the catch rate climbs as the chaser adapts online.</p></li>
+          </ol>
+        </div>
+        <aside class="speaker-notes" data-time="0:45">Record in the NativeLearning example: Play, F until 12x per tick, 4 (right turn), wait until it catches most rounds. Then L (freeze), 6 (corner), wait, L (learning back on). Cut the waiting in editing and keep the HUD's catch rate visible. Optional: Tab hands the runner to a human with WASD.</aside>
+      </section>
+
+      <section class="slide" id="adaptive-use" aria-labelledby="adaptive-use-heading" data-title="Adaptive: how a developer uses it" data-section="Adaptive NPCs">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>1 · Adaptive NPCs</span></header>
+        <p class="eyebrow">How a developer uses it</p>
+        <h2 id="adaptive-use-heading">Define the agent, then press Play</h2>
+        <ol class="use-steps">
+          <li><span class="flow-step">01</span><h3>Define the agent</h3><p>Its observations, its actions and its reward, in Blueprints or C++.</p></li>
+          <li><span class="flow-step">02</span><h3>Pick a learner</h3><p>SAC, TD3 or PPO: one per agent, or one shared by a whole team so they learn together.</p></li>
+          <li><span class="flow-step">03</span><h3>Run, then decide</h3><p>Let it train, freeze it when it's good enough, and save a checkpoint to load later.</p></li>
+        </ol>
+        <div class="takeaway"><span>In the demo</span><p>Observations: both positions and velocities. Action: a velocity in any direction. Reward: distance closed, plus a bonus for a catch.</p></div>
+        <aside class="speaker-notes" data-time="0:20">The developer's whole workflow. The takeaway is the demo's actual setup: 10 observations, 2 actions, reward = distance closed + 10 per catch.</aside>
+      </section>
+
+      <section class="slide" id="adaptive-scenarios" aria-labelledby="adaptive-scenarios-heading" data-title="Adaptive: everyday situations" data-section="Adaptive NPCs">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>1 · Adaptive NPCs</span></header>
+        <p class="eyebrow">Everyday situations</p>
+        <h2 id="adaptive-scenarios-heading">What happens when…</h2>
+        <table class="comparison-table scenario-table"><caption class="sr-only">Common situations and how Adaptive NPCs handle them</caption>
+          <thead><tr><th scope="col" style="width:36%">Situation</th><th scope="col">What the developer sees</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">You want to keep what an agent learned</th><td>Save a checkpoint and load it later: just the policy, or the full learner state, to resume training exactly where it stopped.</td></tr>
+            <tr><th scope="row">A checkpoint is damaged or from another agent</th><td>It's refused before loading. The agent keeps its current policy, and the simulation keeps running.</td></tr>
+            <tr><th scope="row">You want behaviour locked for deployment</th><td>Freeze learning. The agent keeps acting on its current policy.</td></tr>
+            <tr><th scope="row">Many agents share one learner</th><td>The simulation stays smooth. Past about 60 to 90 agents per shared learner, they still act normally but learn more slowly.</td></tr>
+          </tbody>
+        </table>
+        <aside class="speaker-notes" data-time="0:20">Common scenarios and error handling, as the rubric asks. Every row is tested: checkpoint save and load modes, file validation (header, size, checksum, profile, structure), freezing, and the scaling benchmark.</aside>
+      </section>
+
+      <section class="slide" id="adaptive-proof" aria-labelledby="adaptive-proof-heading" data-title="Adaptive: does it really adapt?" data-section="Adaptive NPCs">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>1 · Adaptive NPCs</span></header>
+        <p class="eyebrow">Does it really adapt?</p>
+        <h2 id="adaptive-proof-heading">Learning wins back the catches</h2>
+        <div class="chart-layout">
+          <figure><svg class="chart" viewBox="0 0 900 430" role="img" aria-labelledby="pf-t pf-d"><title id="pf-t">Catch rate after the runner changed strategy, in Unreal</title><desc id="pf-d">The learning chaser climbs from about 13% to more than 80%. An identical frozen copy stays at about 13%.</desc>
+<line x1="70" x2="750" y1="372.0" y2="372.0" stroke="#d6dccf"/><text x="58" y="378.0" text-anchor="end" class="tick">0%</text><line x1="70" x2="750" y1="302.4" y2="302.4" stroke="#d6dccf"/><text x="58" y="308.4" text-anchor="end" class="tick">20%</text><line x1="70" x2="750" y1="232.8" y2="232.8" stroke="#d6dccf"/><text x="58" y="238.8" text-anchor="end" class="tick">40%</text><line x1="70" x2="750" y1="163.2" y2="163.2" stroke="#d6dccf"/><text x="58" y="169.2" text-anchor="end" class="tick">60%</text><line x1="70" x2="750" y1="93.6" y2="93.6" stroke="#d6dccf"/><text x="58" y="99.6" text-anchor="end" class="tick">80%</text><line x1="70" x2="750" y1="24.0" y2="24.0" stroke="#d6dccf"/><text x="58" y="30.0" text-anchor="end" class="tick">100%</text><text x="70.0" y="402" text-anchor="middle" class="tick">0</text><text x="231.9" y="402" text-anchor="middle" class="tick">5,000</text><text x="393.8" y="402" text-anchor="middle" class="tick">10,000</text><text x="555.7" y="402" text-anchor="middle" class="tick">15,000</text><text x="717.6" y="402" text-anchor="middle" class="tick">20,000</text>
+<text x="410" y="426" text-anchor="middle" class="axis-label">Steps after the runner changed strategy</text>
+<text transform="rotate(-90)" x="-198" y="16" text-anchor="middle" class="axis-label">Catch rate</text>
+<line x1="70" x2="750" y1="326.8" y2="326.8" stroke="#b86a1f" stroke-width="3"/>
+<polyline points="70.0,326.8 100.9,271.1 129.9,281.5 160.0,267.6 184.1,267.6 215.0,274.6 243.0,302.4 271.7,205.0 304.1,215.4 327.5,194.5 355.3,218.9 382.2,79.7 408.2,163.2 434.6,187.6 461.4,114.5 486.8,72.7 510.5,104.0 531.1,37.9 554.4,41.4 575.9,100.6 601.2,76.2 624.9,51.8 643.4,72.7 661.8,55.3 679.4,44.9 697.6,41.4 721.7,34.4" fill="none" stroke="#00806b" stroke-width="3" stroke-linejoin="round"/>
+<text x="762" y="40.4" class="series" fill="#173d38"><tspan fill="#00806b">■</tspan> Learning</text>
+<text x="762" y="332.8" class="series" fill="#173d38"><tspan fill="#b86a1f">■</tspan> Frozen</text>
+</svg><figcaption>Measured inside Unreal Engine, evaluated on the same 100 starting positions every time.</figcaption></figure>
+          <div class="side-facts">
+            <div><strong>3 of 3</strong><span>runs recover, each with a different random seed</span></div>
+            <div><strong>13% → 80%+</strong><span>catch rate against the new strategy</span></div>
+          </div>
+        </div>
+        <aside class="speaker-notes" data-time="0:15">Same situation as the demo, measured properly. Green learns; orange is an identical copy with learning switched off, which is what a deployed policy is today. Recovery took about 10,000 to 13,000 steps in the three runs.</aside>
+      </section>
+
+      <!-- ============ 2. BACKGROUND NPCs (1:45) ============ -->
+      <section class="slide dark divider problem-divider" id="background" aria-labelledby="background-heading" data-title="2 · Crowds don't scale" data-section="Background NPCs">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>Problem 2 of 4</span></header>
+        <p class="eyebrow">Problem 2 · Crowds don't scale</p>
+        <h2 id="background-heading">Background NPCs<span class="accent">.</span></h2>
+        <p class="intro">Thousands of agents deciding without slowing the simulation down.</p>
+        <p class="divider-time">Max Xu</p>
+        <aside class="speaker-notes" data-time="0:05">Background team: check the names and the one-line promise.</aside>
+      </section>
+
+      <section class="slide" id="background-solution" aria-labelledby="background-solution-heading" data-title="Background: what changes" data-section="Background NPCs">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>2 · Background NPCs</span></header>
+        <div class="slot">
+          <span class="slot-owner">Background NPCs · 0:25</span>
+          <h3 id="background-solution-heading">What changes for the developer</h3>
+          <ul>
+            <li>Before and after, in plain words: characters wait their turn on the main loop vs. decide together in the background</li>
+            <li>The benefit in one number a non-technical viewer feels, e.g. 20,000 characters at 60 frames per second instead of 10</li>
+            <li>No class names, threads or batching jargon on screen</li>
+          </ul>
+          <p class="slot-known">Reusable: the before/after layout on slide 7 (class <code>before-after</code>).</p>
+        </div>
+        <aside class="speaker-notes" data-time="0:25">Background team: replace this slot.</aside>
+      </section>
+
+      <section class="slide" id="background-demo" aria-labelledby="background-demo-heading" data-title="Background: demo" data-section="Background NPCs">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>2 · Background NPCs</span></header>
+        <div class="slot">
+          <span class="slot-owner">Background NPCs · 0:55</span>
+          <h3 id="background-demo-heading">Demo, from the user's side</h3>
+          <ul>
+            <li>A recorded clip with captions for what to watch, like slide 8 (class <code>clip-layout</code>)</li>
+            <li>Realistic data: CampusCrowd's students on the North Campus model, not test values</li>
+            <li>Show the on/off comparison and what the viewer should notice</li>
+          </ul>
+          <p class="slot-known">Existing clips: <code>../D4/assets/campus-crowd-*.mp4</code>.</p>
+        </div>
+        <aside class="speaker-notes" data-time="0:55">Background team: replace this slot.</aside>
+      </section>
+
+      <section class="slide" id="background-scenarios" aria-labelledby="background-scenarios-heading" data-title="Background: everyday situations" data-section="Background NPCs">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>2 · Background NPCs</span></header>
+        <div class="slot">
+          <span class="slot-owner">Background NPCs · 0:20</span>
+          <h3 id="background-scenarios-heading">Everyday situations and errors</h3>
+          <ul>
+            <li>Two to four "what happens when…" rows, like slide 10: more characters than the system can handle, a late answer, switching it off</li>
+            <li>Only behaviour that works today</li>
+          </ul>
+        </div>
+        <aside class="speaker-notes" data-time="0:20">Background team: replace this slot.</aside>
+      </section>
+
+      <!-- ============ 3. SHARED POLICY NPCs (1:55) ============ -->
+      <section class="slide dark divider problem-divider" id="shared" aria-labelledby="shared-heading" data-title="3 · One policy per role" data-section="Shared Policy NPCs">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>Problem 3 of 4</span></header>
+        <p class="eyebrow">Problem 3 · One policy per role</p>
+        <h2 id="shared-heading">Shared Policy NPCs<span class="accent">.</span></h2>
+        <p class="intro">One policy that gives every role its own behaviour.</p>
+        <p class="divider-time">Clementine Yang · Hiu Yan (Jaela) Kwok</p>
+        <aside class="speaker-notes" data-time="0:05">Problem three: a team of NPCs with different jobs, run by one shared model.</aside>
+      </section>
+
+      <section class="slide" id="shared-how" aria-labelledby="shared-how-heading" data-title="Shared Policy: what it does" data-section="Shared Policy NPCs">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>3 · Shared Policy NPCs</span></header>
+        <p class="eyebrow">What it does</p>
+        <h2 id="shared-how-heading">One shared system, a move for every bot</h2>
+        <div class="before-after shp-compare">
+          <div class="before">
+            <span class="ba-label">Without sharing</span>
+            <ul class="shp-lanes" aria-label="Each bot makes its own model call">
+              <li><span class="shp-bots"><b class="shp-bot">Bot 1 · behaviour A</b></span><i class="shp-arrow" aria-hidden="true"></i><span class="shp-model">Model call</span></li>
+              <li><span class="shp-bots"><b class="shp-bot is-chase">Bot 2 · behaviour B</b></span><i class="shp-arrow" aria-hidden="true"></i><span class="shp-model">Model call</span></li>
+              <li><span class="shp-bots"><b class="shp-bot">Bot 3 · behaviour A</b></span><i class="shp-arrow" aria-hidden="true"></i><span class="shp-model">Model call</span></li>
+            </ul>
+            <p class="shp-count"><strong>3</strong> model calls</p>
+            <p class="shp-note">One per bot, and one more for every bot you add.</p>
+          </div>
+          <div class="after">
+            <span class="ba-label">With Shared Policy NPCs</span>
+            <ul class="shp-lanes" aria-label="Bots with the same behaviour share one model call">
+              <li><span class="shp-bots"><b class="shp-bot">Bot 1 · behaviour A</b><b class="shp-bot">Bot 3 · behaviour A</b></span><i class="shp-arrow" aria-hidden="true"></i><span class="shp-model">One call for both</span></li>
+              <li><span class="shp-bots"><b class="shp-bot is-chase">Bot 2 · behaviour B</b></span><i class="shp-arrow" aria-hidden="true"></i><span class="shp-model">One call</span></li>
+            </ul>
+            <p class="shp-count"><strong>2</strong> model calls</p>
+            <p class="shp-note">Bots doing the same thing are answered together, and each still gets its own move.</p>
+          </div>
+        </div>
+        <div class="takeaway"><span>Key takeaway</span><p>The cost follows the number of behaviours, not the number of bots.</p></div>
+        <aside class="speaker-notes" data-time="0:25">Normally, each NPC queries a trained model for its next move at inference time, so cost grows with every NPC. Shared Policy NPCs group NPCs that share a behaviour into one model call. Here, three bots need two calls instead of three, and each still gets its own move.</aside>
+      </section>
+
+      <section class="slide" id="shared-designs" aria-labelledby="shared-designs-heading" data-title="Shared Policy: five designs" data-section="Shared Policy NPCs">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>3 · Shared Policy NPCs</span></header>
+        <p class="eyebrow">Benchmarking · the options</p>
+        <h2 id="shared-designs-heading">We compared five ways to build it</h2>
+        <ol class="shp-designs">
+          <li><b class="shp-letter">A</b><strong>Ask every behaviour</strong><span>Every bot goes through every behaviour's model, and the matching answer is kept.</span><em>The baseline</em></li>
+          <li><b class="shp-letter">B</b><strong>Filter the extras</strong><span>The same work as A, with the unused answers masked out.</span><em>No less work than A</em></li>
+          <li class="is-chosen"><b class="shp-letter">C</b><strong>One model per behaviour</strong><span>Bots are grouped, and each group runs only its own behaviour's model.</span><em>Chosen</em></li>
+          <li><b class="shp-letter">D</b><strong>One model that skips</strong><span>A single model file that switches off the parts a bot does not need.</span><em>Works, but no faster than C</em></li>
+          <li><b class="shp-letter">E</b><strong>Shared first stage</strong><span>A common first stage runs once, then each group runs its own second stage.</span><em>Extra hand-offs</em></li>
+        </ol>
+        <div class="takeaway"><span>Key takeaway</span><p>Each design had to match the baseline's decisions before we timed it.</p></div>
+        <aside class="speaker-notes" data-time="0:15">We tested five ways to build this. The simple one, A, runs every behaviour's model on every bot, while our choice, C, runs only the matching model for each group.</aside>
+      </section>
+
+      <section class="slide" id="shared-results" aria-labelledby="shared-results-heading" data-title="Shared Policy: benchmark results" data-section="Shared Policy NPCs">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>3 · Shared Policy NPCs</span></header>
+        <p class="eyebrow">Benchmarking · the results</p>
+        <h2 id="shared-results-heading">One model per behaviour is faster at every size</h2>
+        <div class="chart-layout">
+          <figure><svg class="chart" viewBox="0 0 900 430" role="img" aria-labelledby="shp-chart-t shp-chart-d"><title id="shp-chart-t">Time to decide for 16 bots, baseline against one model per behaviour</title><desc id="shp-chart-d">With 2 behaviours the baseline takes 73 microseconds and one model per behaviour takes 58. With 16 behaviours the baseline takes 375 and one model per behaviour takes 242. One model per behaviour is faster at every size.</desc>
+<line x1="70" x2="750" y1="372.0" y2="372.0" stroke="#d6dccf"/><text x="58" y="378.0" text-anchor="end" class="tick">0</text>
+<line x1="70" x2="750" y1="285.0" y2="285.0" stroke="#d6dccf"/><text x="58" y="291.0" text-anchor="end" class="tick">100</text>
+<line x1="70" x2="750" y1="198.0" y2="198.0" stroke="#d6dccf"/><text x="58" y="204.0" text-anchor="end" class="tick">200</text>
+<line x1="70" x2="750" y1="111.0" y2="111.0" stroke="#d6dccf"/><text x="58" y="117.0" text-anchor="end" class="tick">300</text>
+<line x1="70" x2="750" y1="24.0" y2="24.0" stroke="#d6dccf"/><text x="58" y="30.0" text-anchor="end" class="tick">400</text>
+<rect x="94.0" y="308.3" width="56" height="63.7" fill="#b86a1f"/><text x="122.0" y="300.3" text-anchor="middle" class="tick">73</text>
+<rect x="160.0" y="321.4" width="56" height="50.6" fill="#00806b"/><text x="188.0" y="313.4" text-anchor="middle" class="tick">58</text>
+<text x="155.0" y="402" text-anchor="middle" class="tick">2</text>
+<rect x="264.0" y="271.5" width="56" height="100.5" fill="#b86a1f"/><text x="292.0" y="263.5" text-anchor="middle" class="tick">116</text>
+<rect x="330.0" y="309.7" width="56" height="62.3" fill="#00806b"/><text x="358.0" y="301.7" text-anchor="middle" class="tick">72</text>
+<text x="325.0" y="402" text-anchor="middle" class="tick">4</text>
+<rect x="434.0" y="191.5" width="56" height="180.5" fill="#b86a1f"/><text x="462.0" y="183.5" text-anchor="middle" class="tick">208</text>
+<rect x="500.0" y="257.3" width="56" height="114.7" fill="#00806b"/><text x="528.0" y="249.3" text-anchor="middle" class="tick">132</text>
+<text x="495.0" y="402" text-anchor="middle" class="tick">8</text>
+<rect x="604.0" y="46.1" width="56" height="325.9" fill="#b86a1f"/><text x="632.0" y="38.1" text-anchor="middle" class="tick">375</text>
+<rect x="670.0" y="161.8" width="56" height="210.2" fill="#00806b"/><text x="698.0" y="153.8" text-anchor="middle" class="tick">242</text>
+<text x="665.0" y="402" text-anchor="middle" class="tick">16</text>
+<text x="410" y="426" text-anchor="middle" class="axis-label">Behaviours in the team</text>
+<text transform="rotate(-90)" x="-198" y="16" text-anchor="middle" class="axis-label">Microseconds to decide</text>
+<text x="92" y="48" class="series" fill="#173d38"><tspan fill="#b86a1f">■</tspan> Baseline (A)</text>
+<text x="92" y="78" class="series" fill="#173d38"><tspan fill="#00806b">■</tspan> One model per behaviour (C)</text>
+</svg><figcaption>Time to decide for 16 bots, typical request. Python ONNX Runtime on one Apple Silicon Mac CPU, with synthetic models and bots spread evenly across behaviours.</figcaption></figure>
+          <div class="side-facts">
+            <div><strong>64 of 64</strong><span>setups where C was faster than the baseline</span></div>
+            <div><strong>192 of 192</strong><span>runs where C made the same decisions as the baseline</span></div>
+            <div><strong>1.1–2.1×</strong><span>the cost: bigger model files, since each behaviour has its own</span></div>
+          </div>
+        </div>
+        <aside class="speaker-notes" data-time="0:20">We timed them, and C was faster in all 64 setups while making the same decisions; with 16 behaviours it took about a third less time. The trade-off is larger files, and in Unreal design D worked but wasn't faster, so we built C.</aside>
+      </section>
+
+      <section class="slide" id="shared-build" aria-labelledby="shared-build-heading" data-title="Shared Policy: how it is built" data-section="Shared Policy NPCs">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>3 · Shared Policy NPCs</span></header>
+        <p class="eyebrow">Implementation</p>
+        <h2 id="shared-build-heading">One call per behaviour, one move per bot</h2>
+        <div class="chart-layout">
+          <figure>
+            <svg class="shp-diagram" viewBox="0 0 840 360" role="img" aria-labelledby="shp-d-t shp-d-d">
+              <title id="shp-d-t">How Shared Policy NPCs decide</title>
+              <desc id="shp-d-d">Bots 1 and 3 share behaviour A and bot 2 has behaviour B. Bots 1 and 3 go to model A in one call. Bot 2 goes to model B in one call. The moves are returned in the original bot order.</desc>
+              <defs><marker id="shp-d-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#50645c"/></marker></defs>
+              <g stroke="#173d38" stroke-width="2">
+                <rect x="80" y="2" width="680" height="66" fill="#f5f3ec"/>
+                <rect x="80" y="99" width="680" height="52" fill="#e7efe6"/>
+                <rect x="20" y="195" width="370" height="70" fill="#f5f3ec"/>
+                <rect x="450" y="195" width="370" height="70" fill="#f6e7c8"/>
+                <rect x="80" y="297" width="680" height="60" fill="#173d38"/>
+              </g>
+              <g fill="none" stroke="#50645c" stroke-width="2.5" marker-end="url(#shp-d-arrow)">
+                <path d="M420 68 V96"/>
+                <path d="M420 151 V173 H205 V192"/>
+                <path d="M420 151 V173 H635 V192"/>
+                <path d="M205 265 V281 H350 V294"/>
+                <path d="M635 265 V281 H490 V294"/>
+              </g>
+              <g fill="#173d38" text-anchor="middle">
+                <text x="420" y="29" font-size="24" font-weight="600">Every bot and its behaviour</text>
+                <text x="420" y="54" font-size="20">Bot 1 A · Bot 2 B · Bot 3 A</text>
+                <text x="420" y="132" font-size="24" font-weight="600">Group by behaviour</text>
+                <text x="205" y="223" font-size="23" font-weight="600">Model A · 1 call</text>
+                <text x="205" y="251" font-size="20">Bots 1 and 3</text>
+                <text x="635" y="223" font-size="23" font-weight="600">Model B · 1 call</text>
+                <text x="635" y="251" font-size="20">Bot 2</text>
+                <text x="420" y="334" font-size="23" font-weight="600" fill="#f5f3ec">Each bot gets its own move, in order</text>
+              </g>
+            </svg>
+          </figure>
+          <ol class="shp-steps">
+            <li><strong>Name the behaviour</strong><span>Each bot says which behaviour it is in, from its own state machine.</span></li>
+            <li><strong>Start with one command</strong><span>One console command switches the system on in a running game.</span></li>
+            <li><strong>Regrouped every decision</strong><span>A bot that changes behaviour is moved to the right group next time.</span></li>
+          </ol>
+        </div>
+        <aside class="speaker-notes" data-time="0:05">So we implemented it. [Next slide.]</aside>
+      </section>
+
+      <section class="slide" id="shared-demo" aria-labelledby="shared-demo-heading" data-title="Shared Policy: demo" data-section="Shared Policy NPCs">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>3 · Shared Policy NPCs</span></header>
+        <p class="eyebrow">Demo · Lyra Starter Game</p>
+        <h2 id="shared-demo-heading">Bots switch behaviour while the game runs</h2>
+        <div class="clip-layout">
+          <figure class="clip">
+            <video controls muted playsinline preload="metadata" src="shared-policy/assets/lyra-shared-policy-demo.mp4" aria-label="Recording of three bots in Lyra Starter Game switching behaviour"></video>
+            <div class="clip-missing" aria-hidden="true"><span>Screen recording</span><strong>shared-policy/assets/lyra-shared-policy-demo.mp4</strong><span>Lyra Starter Game · about 1 min</span></div>
+          </figure>
+          <ol class="clip-steps">
+            <li><span>0:00</span><p>Three computer-controlled bots in Lyra, a shooter game. The counter on the right shows what they are doing.</p></li>
+            <li><span>0:22</span><p>The bots change behaviour as the game runs, and the counter updates with how many bots are in each.</p></li>
+            <li><span>0:29</span><p>Without sharing, three bots need three model calls. With it, two.</p></li>
+            <li><span>0:35</span><p>All three bots still get their own move. The behaviours themselves are kept deliberately simple.</p></li>
+          </ol>
+        </div>
+        <aside class="speaker-notes" data-time="0:25">Clip: shared-policy/assets/lyra-shared-policy-demo.mp4, plays in full. Pause after about 0:41 if the section is running long. Here it is in Lyra, a shooter game, with three bots. The counter on the right shows how many bots are in each behaviour. Watch it flip as they change behaviour. Three bots would need three model calls; the counter shows two. We verified call counts here; speed comes from the benchmarks. [Honest caveat if asked: the behaviours are timer-driven stand-ins and the models are not trained. We are showing how the decisions are shared, not how smart the bots are.]</aside>
+      </section>
+
+      <section class="slide" id="shared-scenarios" aria-labelledby="shared-scenarios-heading" data-title="Shared Policy: everyday situations" data-section="Shared Policy NPCs">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>3 · Shared Policy NPCs</span></header>
+        <p class="eyebrow">Everyday situations</p>
+        <h2 id="shared-scenarios-heading">What happens when…</h2>
+        <table class="comparison-table scenario-table"><caption class="sr-only">Common situations and how Shared Policy NPCs handle them</caption>
+          <thead><tr><th scope="col" style="width:36%">Situation</th><th scope="col">What the developer sees</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">A bot asks for a behaviour that doesn't exist</th><td>It falls back to a default behaviour, and a warning names the bot and the behaviour. The other bots are unaffected.</td></tr>
+            <tr><th scope="row">A bot is defeated and a new one spawns</th><td>The next decision lets go of the old bot and picks up the new one. The others keep moving.</td></tr>
+            <tr><th scope="row">The decision model can't run</th><td>If it can't start, no bot is taken over and each keeps its normal behaviour. If one decision fails, none of its moves are applied, and the log says why.</td></tr>
+            <tr><th scope="row">You turn it off</th><td>Every bot is released and goes back to its usual behaviour.</td></tr>
+          </tbody>
+        </table>
+        <aside class="speaker-notes" data-time="0:20">Everyday problems are handled safely: an unknown behaviour falls back to a default with a warning, and if the model can't run, no bot is taken over. A defeated bot's replacement is picked up automatically, and turning it off returns every bot to its normal behaviour.</aside>
+      </section>
+
+      <!-- ============ 4. EVENT NPCs (1:15) ============ -->
+      <section class="slide dark divider problem-divider" id="event" aria-labelledby="event-heading" data-title="4 · Always deciding" data-section="Event NPCs">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>Problem 4 of 4</span></header>
+        <p class="eyebrow">Problem 4 · Always deciding</p>
+        <h2 id="event-heading">Event NPCs<span class="accent">.</span></h2>
+        <p class="intro">Agents that decide only when something happens.</p>
+        <p class="divider-time">Prithvi Ajay</p>
+        <aside class="speaker-notes" data-time="0:05">Event team: check the name and the one-line promise.</aside>
+      </section>
+
+      <section class="slide" id="event-demo" aria-labelledby="event-demo-heading" data-title="Event: demo" data-section="Event NPCs">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>4 · Event NPCs</span></header>
+        <p class="eyebrow">Gameplay demo · Arena Command</p>
+        <h2 id="event-demo-heading">Only the right robots react</h2>
+        <div class="clip-layout">
+          <figure class="clip">
+            <video controls muted playsinline preload="metadata" src="assets/event-npc-D5.mp4" aria-label="Arena Command demo: blue and orange robots respond to different gameplay events"></video>
+            <div class="clip-missing" aria-hidden="true"><span>Screen recording</span><strong>assets/event-npc-D5.mp4</strong><span>Arena Command · six robots · about 30 seconds</span></div>
+          </figure>
+          <ol class="clip-steps">
+            <li><span>0:00</span><p><b>Six robots, two events.</b> Blue listens for turns; orange for alarms.</p></li>
+            <li><span>0:01</span><p><b>Player turn ends.</b> The blue robots react.</p></li>
+            <li><span>0:07</span><p><b>Alarm triggers.</b> The orange robots react.</p></li>
+            <li><span>0:12</span><p><b>Blue 1 unsubscribes</b> and turns gray.</p></li>
+            <li><span>0:18</span><p><b>Next player turn:</b> only Blue 2 and 3 react.</p></li>
+            <li><span>0:24</span><p><b>Takeaway:</b> only the right robots react.</p></li>
+          </ol>
+        </div>
+        <div class="takeaway"><span>What changes</span><p><b>Before:</b> every robot decides every step. <b>Now:</b> only robots subscribed to an event decide when it happens.</p></div>
+        <aside class="speaker-notes" data-time="0:50">Introduce the problem briefly: games may ask every character to decide on every step, even when nothing has changed. In Arena Command, six robots listen for two kinds of events. Play the roughly 30-second recording: blue responds to a player turn at 0:01; orange responds to an alarm at 0:07; Blue 1 unsubscribes and turns gray at 0:12; on the next turn at 0:18, only Blue 2 and 3 respond; at 0:24, the final takeaway appears. Use the remaining time to explain that only subscribed NPCs make decisions when relevant events occur. Do not describe the scripted demonstration policy as a trained AI model.</aside>
+      </section>
+
+      <section class="slide" id="event-scenarios" aria-labelledby="event-scenarios-heading" data-title="Event: everyday situations" data-section="Event NPCs">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>4 · Event NPCs</span></header>
+        <p class="eyebrow">Everyday situations</p>
+        <h2 id="event-scenarios-heading">What happens when…</h2>
+        <table class="comparison-table scenario-table">
+          <caption class="sr-only">Common Event NPC situations and their outcomes</caption>
+          <thead><tr><th scope="col" style="width:36%">Situation</th><th scope="col">What the developer sees</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">A robot stops listening to an event</th><td>It ignores future events of that type. Other subscribed robots continue responding.</td></tr>
+            <tr><th scope="row">An event has no listeners</th><td>No robot is asked to make a decision. Nothing extra needs to run.</td></tr>
+            <tr><th scope="row">The decision system is already busy</th><td>The event can be safely skipped instead of interrupting the simulation.</td></tr>
+          </tbody>
+        </table>
+        <aside class="speaker-notes" data-time="0:20">Event NPCs also handle common edge cases. A robot that unsubscribes stops responding, but the remaining listeners still react. Events with no subscribers cause no unnecessary decisions. If the decision system is busy, the event can be skipped safely without disrupting the game. This makes event-triggered behavior easier to control.</aside>
+      </section>
+
+      <!-- ============ CLOSING (0:30) ============ -->
+      <section class="slide" id="get-it" aria-labelledby="get-it-heading" data-title="Getting it" data-section="Closing">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>Getting started</span></header>
+        <p class="eyebrow">Getting started</p>
+        <h2 id="get-it-heading">Free to download, ready to build on</h2>
+        <div class="three-columns workflow">
+          <div><span class="step-number">01</span><h3>Download</h3><p>The newest release on the project's GitHub page: one file that goes into any Unreal Engine 5.8 project.</p></div>
+          <div><span class="step-number">02</span><h3>Try the examples</h3><p>Each agent type has a ready-made example project, including every demo in this video.</p></div>
+          <div><span class="step-number">03</span><h3>Keep building</h3><p>The README walks users through each agent type; the maintainer guide is for AMD's developers.</p></div>
+        </div>
+        <div class="takeaway"><span>Where</span><p>github.com/csc301-2026-f/9-AMD-Advanced-NPCs</p></div>
+        <aside class="speaker-notes" data-time="0:25">Short and concrete: where to get it, how to try it, where the guides are. Thank AMD by name.</aside>
+      </section>
+
+      <section class="slide dark an-questions" id="thanks" aria-labelledby="thanks-heading" data-title="Thank you" data-section="Closing">
+        <header class="slide-header"><span class="wordmark">schola<span class="brand-dot">.</span></span><span>Team 9 · in partnership with AMD</span></header>
+        <h2 id="thanks-heading">Thank you<span class="accent">.</span></h2>
+        <p class="an-statement">Four new kinds of learning agent, built into AMD Schola.</p>
+        <div class="closing-links"><p>Adaptive · Background · Shared Policy · Event</p><p>Team 9 · University of Toronto</p></div>
+        <aside class="speaker-notes" data-time="0:05">Hold for two seconds at the end of the recording.</aside>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="controls" aria-label="Presentation controls">
+    <div class="controls-left"><span class="deck-name">ADVANCED NPCS</span><span id="section-name"></span></div>
+    <div class="slide-navigation"><button id="previous" type="button" aria-label="Previous slide" title="Previous slide (Left arrow)">&#8592;</button><output id="slide-count" aria-live="polite" aria-atomic="true"></output><button id="next" type="button" aria-label="Next slide" title="Next slide (Right arrow)">&#8594;</button></div>
+    <div class="controls-right"><button id="overview-button" type="button" title="Slide overview (O)">Overview</button><button id="notes-button" type="button" title="Speaker notes (N)" aria-pressed="false" aria-controls="notes-panel">Notes</button><button id="fullscreen" type="button" title="Fullscreen (F)">Fullscreen</button><button id="help-button" type="button" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">?</button></div>
+    <div class="progress-track" aria-hidden="true"><div id="progress"></div></div>
+  </footer>
+
+  <aside id="notes-panel" class="notes-panel" aria-labelledby="notes-heading" hidden><div class="panel-header"><h2 id="notes-heading">Speaker notes</h2><button id="close-notes" type="button" aria-label="Close speaker notes">Close</button></div><p id="notes-time"></p><p id="notes-text"></p><p class="notes-warning">Notes appear in this browser window. Close them before recording.</p></aside>
+  <dialog id="overview-dialog" aria-labelledby="overview-heading"><div class="panel-header"><div><p class="dialog-kicker">ADVANCED NPCS</p><h2 id="overview-heading">Slide overview</h2></div><button type="button" data-close-dialog>Close</button></div><nav id="slide-list" aria-label="Jump to slide"></nav></dialog>
+  <dialog id="help-dialog" aria-labelledby="help-heading"><div class="panel-header"><h2 id="help-heading">Keyboard shortcuts</h2><button type="button" data-close-dialog>Close</button></div><dl class="shortcuts"><dt>Right / Down / Space / Page Down</dt><dd>Next slide</dd><dt>Left / Up / Shift + Space / Page Up</dt><dd>Previous slide</dd><dt>Home / End</dt><dd>First / last slide</dd><dt>O</dt><dd>Slide overview</dd><dt>N</dt><dd>Toggle speaker notes</dd><dt>F</dt><dd>Toggle fullscreen</dd><dt>?</dt><dd>Show shortcuts</dd><dt>Escape</dt><dd>Close notes or dialog</dd></dl><p>Print from your browser to export all slides as a PDF.</p></dialog>
+  <p id="status" class="sr-only" role="status"></p>
+  <noscript><p class="no-script">JavaScript is off. All slides are shown below in order. Enable it for slideshow controls.</p></noscript>
+  <script>
+    // A clip that isn't recorded yet shows its placeholder instead of an empty player.
+    document.querySelectorAll(".clip video").forEach(video => {
+      const missing = () => video.closest(".clip").classList.add("is-missing");
+      video.addEventListener("error", missing);
+      if (video.error) missing();
+    });
+    // A clip with data-start / data-end plays only that part of its file: it opens on the start frame,
+    // snaps back to it when played from outside the range, and stops at the end. Clips without them are untouched.
+    document.querySelectorAll(".clip video[data-start]").forEach(video => {
+      const start = Number(video.dataset.start);
+      const end = Number(video.dataset.end) || Infinity;
+      const toStart = () => { video.currentTime = start; };
+      video.addEventListener("loadedmetadata", toStart);
+      if (video.readyState >= 1) toStart();
+      video.addEventListener("play", () => { if (video.currentTime < start || video.currentTime >= end) toStart(); });
+      video.addEventListener("timeupdate", () => { if (video.currentTime >= end) { video.pause(); toStart(); } });
+    });
+  </script>
+</body>
+</html>
