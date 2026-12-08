@@ -15,6 +15,7 @@ class UNPCBackgroundBackendProvider;
 class UScholaMassInferenceSubsystem;
 struct FMassEntityManager;
 struct FMassEntityView;
+struct FScholaInferenceStateFragment;
 
 /**
  * @brief Everything needed to run one model for a Mass crowd.
@@ -279,6 +280,15 @@ public:
 
 	/** @brief Cumulative snapshot. Call on the game thread, or anywhere outside Mass processing. */
 	FScholaMassPolicyStats GetStats() const;
+
+	/**
+	 * @brief Cancels an agent's queued or in-flight request and forgets its held action.
+	 *
+	 * The gather processor binds the agent again the next time it is due, so use this when an
+	 * outstanding decision no longer applies (the agent left the crowd, or the question changed).
+	 * Late results for the cancelled request are discarded. Call on the game thread, outside Mass processing.
+	 */
+	void ReleaseSlot(FScholaInferenceStateFragment& State) const;
 
 private:
 	friend class UScholaMassInferenceSubsystem;

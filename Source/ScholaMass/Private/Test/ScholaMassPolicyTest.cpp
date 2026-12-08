@@ -169,4 +169,75 @@ bool FScholaMassPolicyStatsTest::RunTest(const FString&)
 	World->DestroyWorld(false);
 	return true;
 }
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FScholaMassPolicyReleaseSlotTest, "Schola.Mass.Policy.ReleaseSlot",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+bool FScholaMassPolicyReleaseSlotTest::RunTest(const FString&)
+{
+	auto*					World = UWorld::CreateWorld(EWorldType::Game, false);
+	auto*					Service = World->GetSubsystem<UScholaMassInferenceSubsystem>();
+	FString					Error;
+	FScholaMassPolicyConfig Config = TestConfig(NewObject<UScholaMassTestRowProvider>(World));
+	Config.MaxPendingRows = 100;
+	Config.MaxRowsPerFrame = 100;
+	Config.MaxActionAgeMs = 0;
+	const FScholaMassPolicy Policy = Service->CreatePolicy(Config, Error);
+	if (!TestTrue(TEXT("Policy created: ") + Error, Policy.IsValid()))
+	{
+		World->DestroyWorld(false);
+		return false;
+	}
+
+	auto&					  Manager = World->GetSubsystem<UMassEntitySubsystem>()->GetMutableEntityManager();
+	TArray<FMassEntityHandle> Entities;
+	Policy.BatchCreateEntities(Manager, {}, 10, Entities, [](const FMassEntityView&, int32) {});
+	auto* Gather = NewObject<UScholaMassTestGather>(World);
+	auto* Apply = NewObject<UScholaMassTestApply>(World);
+	Gather->CallInitialize(World, Manager.AsShared());
+	Apply->CallInitialize(World, Manager.AsShared());
+	const auto Run = [&](UMassProcessor& Processor) {
+		UE::Mass::FProcessingContext Context(Manager, 1.f / 60);
+		UE::Mass::Executor::Run(Processor, Context);
+	};
+	const auto WaitForQueue = [&] {
+		const double Deadline = FPlatformTime::Seconds() + 5;
+		while (Policy.GetStats().Scheduler.CompletedRows < Policy.GetStats().Scheduler.AcceptedRows && FPlatformTime::Seconds() < Deadline)
+		{
+			FPlatformProcess::SleepNoStats(.0001f);
+		}
+	};
+	// Request a decision for every agent, then wait until all ten results are ready.
+	const auto RequestAll = [&] {
+		for (auto Entity : Entities)
+		{
+			Manager.GetFragmentDataChecked<FScholaInferenceScheduleFragment>(Entity).NextDueTime = 0;
+		}
+		Run(*Gather);
+		WaitForQueue();
+	};
+
+	// Bind every entity and drain whatever the binding pass submitted.
+	Run(*Gather);
+	WaitForQueue();
+	Run(*Apply);
+	Apply->Applied = 0;
+
+	RequestAll();
+	for (int32 I = 0; I < 4; ++I)
+	{
+		Policy.ReleaseSlot(Manager.GetFragmentDataChecked<FScholaInferenceStateFragment>(Entities[I]));
+	}
+	Run(*Apply);
+	TestEqual(TEXT("Results for released agents are discarded"), Apply->Applied, 6);
+
+	// Released agents are bound again on the next gather and receive results as usual.
+	Run(*Gather);
+	WaitForQueue();
+	Run(*Apply);
+	Apply->Applied = 0;
+	RequestAll();
+	Run(*Apply);
+	TestEqual(TEXT("Released agents decide again"), Apply->Applied, 10);
+	World->DestroyWorld(false);
+	return true;
+}
 #endif

@@ -53,6 +53,7 @@ private:
 	friend class UScholaMassScheduleObserver;
 	friend class UScholaMassDecideNowProcessor;
 	friend struct FScholaMassTestAccess;
+	friend struct FScholaMassPolicy;
 
 	/** @brief Guards Bridge. Fill callbacks may run in parallel and must not enter Bridge. */
 	FCriticalSection Mutex;

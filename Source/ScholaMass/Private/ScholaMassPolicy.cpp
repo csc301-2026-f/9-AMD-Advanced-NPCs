@@ -196,6 +196,15 @@ FScholaMassPolicyStats FScholaMassPolicy::GetStats() const
 	return Owner && BucketId != INDEX_NONE ? Owner->GetPolicyStats(*this) : FScholaMassPolicyStats();
 }
 
+void FScholaMassPolicy::ReleaseSlot(FScholaInferenceStateFragment& State) const
+{
+	if (UScholaMassInferenceSubsystem* Owner = Subsystem.Get())
+	{
+		FScopeLock Lock(&Owner->Mutex);
+		Owner->Bridge.ReleaseSlot(State);
+	}
+}
+
 FScholaMassPolicyWindow FScholaMassPolicyStats::Since(const FScholaMassPolicyStats& Before) const
 {
 	FScholaMassPolicyWindow Window;

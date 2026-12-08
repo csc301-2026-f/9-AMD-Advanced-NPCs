@@ -8,6 +8,7 @@
 #endif
 #include "MassEntityTypes.h"
 #include "Inference/BackgroundInferenceTypes.h"
+#include "ScholaMassPolicy.h"
 #include "CrowdTypes.h"
 #include "CampusMigrationDay.h"
 #include "CrowdComparisonHost.generated.h"
@@ -20,7 +21,6 @@ class UCrowdGatherProcessor;
 class UCrowdApplyProcessor;
 class UCrowdSyncInferenceProcessor;
 class UCrowdMoveProcessor;
-class FNPCBackgroundScheduler;
 class UScholaMassInferenceSubsystem;
 
 /**
@@ -148,7 +148,7 @@ private:
     int32 WindowsInMode = 0;
     bool bShortfallLogged = false;
 
-    TSharedPtr<FNPCBackgroundScheduler, ESPMode::ThreadSafe> Scheduler;
+    FScholaMassPolicy Policy;
     TArray<FMassEntityHandle> Entities;
     TArray<FTransform> Transforms;
     TUniquePtr<FCampusMigrationDay> MigrationDay;
